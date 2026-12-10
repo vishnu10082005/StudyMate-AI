@@ -1,56 +1,77 @@
 "use client"
 
 import type React from "react"
-
-import { useState, useEffect, useCallback } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { Suspense, useCallback, useEffect, useMemo, useState } from "react"
 import Image from "next/image"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Card, CardContent } from "@/components/ui/card"
+import Link from "next/link"
+import { useSearchParams } from "next/navigation"
+import axios from "axios"
 import {
-  Search,
-  Filter,
-  TrendingUp,
-  Clock,
-  Grid3X3,
-  List,
-  SlidersHorizontal,
-  X,
   ChevronDown,
+  Clock,
+  FileText,
+  Filter,
+  Grid3X3,
+  Heart,
+  List,
   MessageSquare,
+  Search,
+  SlidersHorizontal,
+  TrendingUp,
+  X,
 } from "lucide-react"
-import BlogCard from "@/components/ui/blog-card" // Fixed import path
-import UserInitial from "@/components/ui/user-initial" // Fixed import path
+import { PublicFooter } from "@/components/layout/public-footer"
+import { PublicHeader } from "@/components/layout/public-header"
+import { Badge } from "@/components/ui/badge"
+import BlogCard from "@/components/ui/blog-card"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuTrigger,
   DropdownMenuSeparator,
+  DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu"
+import { Input } from "@/components/ui/input"
 import { Skeleton } from "@/components/ui/skeleton"
-import { Badge } from "@/components/ui/badge"
-import axios from "axios"
-import { useToast } from "@/components/ui/use-toast"
+import UserInitial from "@/components/ui/user-initial"
 
 interface Blog {
   _id: string
   title: string
   content: string
-  image: string
+  image?: string
   authorName: string
-  authorAvatar: string
+  authorAvatar?: string
   dateOfPost: string
   category: string
-  likes: any[]
-  comments: any[]
-  readTime: string
-  authorId:string
+  likes?: unknown[]
+  comments?: unknown[]
+  readTime?: string
+  authorId?: string
 }
 
-export default function ExplorePage() {
-  const router = useRouter()
+const FALLBACK_CATEGORIES = [
+  { name: "Technology", count: 0 },
+  { name: "AI", count: 0 },
+  { name: "Web Development", count: 0 },
+  { name: "Database", count: 0 },
+  { name: "Design", count: 0 },
+  { name: "Career", count: 0 },
+  { name: "Tutorial", count: 0 },
+  { name: "News", count: 0 },
+]
+
+function normalizeCategoryKey(category: string): string {
+  const lower = (category || "").trim().toLowerCase()
+  if (lower === "webdev" || lower === "web development") return "web development"
+  return lower
+}
+
+const PAGE_SIZE = 9
+
+function ExploreContent() {
   const searchParams = useSearchParams()
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
   const [isLoading, setIsLoading] = useState(true)
@@ -58,47 +79,39 @@ export default function ExplorePage() {
   const [searchQuery, setSearchQuery] = useState("")
   const [selectedCategories, setSelectedCategories] = useState<string[]>([])
   const [sortBy, setSortBy] = useState("newest")
-  const [userId, setUserId] = useState<string | null>("")
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   const [allPosts, setAllPosts] = useState<Blog[]>([])
   const [uniqueCategories, setUniqueCategories] = useState<{ name: string; count: number }[]>([])
-  const {toast}=useToast();
-  useEffect(() => {
-    const storedUserId = localStorage.getItem("userId")
-    setUserId(storedUserId)
-  }, [])
 
   const fetchAllBlogs = useCallback(async () => {
-    if (!userId) return
     setIsLoading(true)
     try {
-      const response = await axios.get(`https://studymate-ai-server.vercel.app/getAllBlogs`)
-      const blogs = response.data.blogs
+      const response = await axios.get("https://studymate-ai-server.vercel.app/getAllBlogs")
+      const blogs: Blog[] = Array.isArray(response.data?.blogs) ? response.data.blogs : []
       setAllPosts(blogs)
-      const categories = blogs.reduce((acc: Record<string, number>, blog: Blog) => {
+
+      const categoryMap = blogs.reduce((acc: Record<string, { label: string; count: number }>, blog: Blog) => {
         if (blog.category) {
-          acc[blog.category] = (acc[blog.category] || 0) + 1
+          const key = normalizeCategoryKey(blog.category)
+          if (!acc[key]) {
+            acc[key] = { label: blog.category, count: 0 }
+          }
+          acc[key].count += 1
         }
         return acc
       }, {})
 
-      const categoryArray = Object.entries(categories).map(([name, count]) => ({
-        name,
-        count: count as number,
-      }))
-
-      setUniqueCategories(categoryArray)
-      setIsLoading(false)
+      setUniqueCategories(Object.values(categoryMap).map((entry) => ({ name: entry.label, count: entry.count })))
     } catch (error) {
       console.error("Error fetching blogs:", error)
+    } finally {
       setIsLoading(false)
     }
-  }, [userId])
+  }, [])
 
   useEffect(() => {
-    if (userId) {
-      fetchAllBlogs()
-    }
-  }, [userId, fetchAllBlogs])
+    fetchAllBlogs()
+  }, [fetchAllBlogs])
 
   useEffect(() => {
     const category = searchParams.get("category")
@@ -108,14 +121,17 @@ export default function ExplorePage() {
   }, [searchParams])
 
   const toggleCategory = (category: string) => {
-    if (selectedCategories.includes(category)) {
-      setSelectedCategories(selectedCategories.filter((c) => c !== category))
-    } else {
-      setSelectedCategories([...selectedCategories, category])
-    }
+    setVisibleCount(PAGE_SIZE)
+    const key = normalizeCategoryKey(category)
+    setSelectedCategories((prev) =>
+      prev.some((c) => normalizeCategoryKey(c) === key)
+        ? prev.filter((c) => normalizeCategoryKey(c) !== key)
+        : [...prev, category],
+    )
   }
 
   const setSingleCategory = (category: string) => {
+    setVisibleCount(PAGE_SIZE)
     setSelectedCategories([category])
   }
 
@@ -123,68 +139,68 @@ export default function ExplorePage() {
     setSelectedCategories([])
     setSortBy("newest")
     setSearchQuery("")
+    setVisibleCount(PAGE_SIZE)
   }
 
-  const filteredPosts = allPosts
-    .filter((post) => {
-      if (searchQuery && !post.title?.toLowerCase().includes(searchQuery.toLowerCase())) {
-        return false
-      }
-      if (selectedCategories.length > 0 && !selectedCategories.includes(post.category)) {
-        return false
-      }
-      return true
-    })
-    .sort((a, b) => {
-      switch (sortBy) {
-        case "newest":
-          return new Date(b.dateOfPost).getTime() - new Date(a.dateOfPost).getTime()
-        case "oldest":
-          return new Date(a.dateOfPost).getTime() - new Date(b.dateOfPost).getTime()
-        case "popular":
-          return (b.likes?.length || 0) - (a.likes?.length || 0)
-        case "comments":
-          return (b.comments?.length || 0) - (a.comments?.length || 0)
-        default:
-          return 0
-      }
-    })
+  const filteredPosts = useMemo(() => {
+    const query = searchQuery.trim().toLowerCase()
+    return allPosts
+      .filter((post) => {
+        if (query && !post.title?.toLowerCase().includes(query) && !post.content?.toLowerCase().includes(query)) {
+          return false
+        }
+        if (selectedCategories.length > 0) {
+          const postCatKey = normalizeCategoryKey(post.category || "")
+          const matchesCat = selectedCategories.some((cat) => normalizeCategoryKey(cat) === postCatKey)
+          if (!matchesCat) return false
+        }
+        return true
+      })
+      .sort((a, b) => {
+        switch (sortBy) {
+          case "newest":
+            return new Date(b.dateOfPost).getTime() - new Date(a.dateOfPost).getTime()
+          case "oldest":
+            return new Date(a.dateOfPost).getTime() - new Date(b.dateOfPost).getTime()
+          case "popular":
+            return (b.likes?.length || 0) - (a.likes?.length || 0)
+          case "comments":
+            return (b.comments?.length || 0) - (a.comments?.length || 0)
+          default:
+            return 0
+        }
+      })
+  }, [allPosts, searchQuery, selectedCategories, sortBy])
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault()
-    console.log("Searching for:", searchQuery)
-  }
-
-  const categories =
-    uniqueCategories.length > 0
-      ? uniqueCategories
-      : [
-          { name: "Technology", count: 0 },
-          { name: "AI", count: 0 },
-          { name: "Web Development", count: 0 },
-          { name: "Data Science", count: 0 },
-          { name: "Design", count: 0 },
-          { name: "Career", count: 0 },
-          { name: "Productivity", count: 0 },
-          { name: "Health", count: 0 },
-          { name: "Finance", count: 0 },
-        ]
+  const displayedPosts = filteredPosts.slice(0, visibleCount)
+  const categories = uniqueCategories.length > 0 ? uniqueCategories : FALLBACK_CATEGORIES
 
   return (
-    <div className="min-h-screen bg-[#1E1C26] text-gray-200">
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
+    <div className="flex min-h-screen flex-col bg-background text-foreground">
+      <PublicHeader />
+
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-8 sm:px-6 lg:px-8">
+        <div className="mb-6 flex flex-col items-start justify-between gap-4 md:flex-row md:items-center">
           <div>
-            <h1 className="text-3xl font-bold text-white mb-2">Explore</h1>
-            <p className="text-gray-400">Discover interesting posts from the community</p>
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Explore Community</h1>
+            <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+              Discover study notes, guides, and tutorials shared by the StudyMate AI community.
+            </p>
           </div>
 
-          <form onSubmit={handleSearch} className="flex w-full md:w-auto">
-            <div className="relative flex-grow">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-500 h-4 w-4" />
+          <form
+            onSubmit={(e) => e.preventDefault()}
+            className="flex w-full flex-col gap-2 sm:flex-row md:w-auto"
+          >
+            <div className="relative flex-1 sm:w-64 lg:w-72">
+              <Search
+                aria-hidden="true"
+                className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground"
+              />
               <Input
+                aria-label="Search community posts"
                 placeholder="Search posts..."
-                className="pl-10 bg-[#252330] border-[#323042] text-gray-200 w-full md:w-64 lg:w-80"
+                className="w-full pl-10"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />
@@ -192,8 +208,8 @@ export default function ExplorePage() {
             <Button
               type="button"
               variant="outline"
-              className="ml-2 border-[#323042] bg-[#252330] hover:bg-[#2A2838]"
-              onClick={() => setShowFilters(!showFilters)}
+              aria-expanded={showFilters}
+              onClick={() => setShowFilters((prev) => !prev)}
             >
               <Filter className="mr-2 h-4 w-4" />
               Filter
@@ -202,145 +218,121 @@ export default function ExplorePage() {
         </div>
 
         {(selectedCategories.length > 0 || sortBy !== "newest") && (
-          <div className="flex flex-wrap items-center gap-2 mb-4">
-            <span className="text-sm text-gray-400">Active filters:</span>
+          <div className="mb-4 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-muted-foreground">Active filters:</span>
             {selectedCategories.map((category) => (
-              <Badge key={category} className="bg-[#323042] hover:bg-[#3a3750] text-gray-200 flex items-center gap-1">
-                {category}
-                <button onClick={() => toggleCategory(category)}>
-                  <X className="h-3 w-3 ml-1" />
+              <Badge
+                key={category}
+                className="flex items-center gap-1 border-brand-indigo-border bg-brand-indigo-subtle text-primary"
+              >
+                <span>{category}</span>
+                <button
+                  type="button"
+                  aria-label={`Remove ${category} filter`}
+                  onClick={() => toggleCategory(category)}
+                  className="ml-0.5 rounded-full p-0.5 hover:bg-primary/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-3 w-3" />
                 </button>
               </Badge>
             ))}
             {sortBy !== "newest" && (
-              <Badge className="bg-[#323042] hover:bg-[#3a3750] text-gray-200 flex items-center gap-1">
-                Sort: {sortBy}
-                <button onClick={() => setSortBy("newest")}>
-                  <X className="h-3 w-3 ml-1" />
+              <Badge variant="secondary" className="flex items-center gap-1">
+                <span>Sort: {sortBy}</span>
+                <button
+                  type="button"
+                  aria-label="Reset sort order"
+                  onClick={() => setSortBy("newest")}
+                  className="ml-0.5 rounded-full p-0.5 hover:bg-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                >
+                  <X className="h-3 w-3" />
                 </button>
               </Badge>
             )}
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-gray-400 hover:text-gray-200 h-7 px-2"
-              onClick={clearFilters}
-            >
+            <Button type="button" variant="ghost" size="sm" className="h-7 px-2 text-xs" onClick={clearFilters}>
               Clear all
             </Button>
           </div>
         )}
 
         {showFilters && (
-          <Card className="bg-[#252330] border-[#323042] mb-6">
+          <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
             <CardContent className="p-6">
-              <div className="flex justify-between items-center mb-4">
-                <h3 className="text-lg font-medium text-white flex items-center">
-                  <SlidersHorizontal className="h-5 w-5 mr-2" />
+              <div className="mb-4 flex items-center justify-between">
+                <h2 className="flex items-center text-base font-semibold text-foreground">
+                  <SlidersHorizontal className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
                   Filter Posts
-                </h3>
+                </h2>
                 <Button
+                  type="button"
                   variant="ghost"
-                  size="sm"
-                  className="text-gray-400 hover:text-white"
+                  size="icon"
+                  aria-label="Close filter drawer"
                   onClick={() => setShowFilters(false)}
                 >
                   <X className="h-4 w-4" />
                 </Button>
               </div>
 
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
                 <div>
-                  <h4 className="text-sm font-medium text-gray-300 mb-3">Categories</h4>
+                  <h3 className="mb-3 text-sm font-semibold text-foreground">Categories</h3>
                   <div className="grid grid-cols-2 gap-2">
-                    {categories.map((category) => (
-                      <div key={category.name} className="flex items-center">
+                    {categories.map((category) => {
+                      const active = selectedCategories.some(
+                        (c) => normalizeCategoryKey(c) === normalizeCategoryKey(category.name),
+                      )
+                      return (
                         <Button
-                          variant="outline"
+                          key={category.name}
+                          type="button"
+                          variant={active ? "default" : "outline"}
                           size="sm"
-                          className={`justify-start h-8 px-3 text-xs w-full ${
-                            selectedCategories.includes(category.name)
-                              ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                              : "bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                          }`}
                           onClick={() => toggleCategory(category.name)}
+                          className="h-9 justify-between px-3 text-xs"
                         >
-                          {category.name}
-                          <span className="ml-auto text-xs opacity-70">{category.count}</span>
+                          <span className="truncate">{category.name}</span>
+                          <span className="ml-2 text-xs opacity-75">{category.count}</span>
                         </Button>
-                      </div>
-                    ))}
+                      )
+                    })}
                   </div>
                 </div>
 
                 <div>
-                  <h4 className="text-sm font-medium text-gray-300 mb-3">Sort By</h4>
-                  <div className="space-y-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className={`justify-start w-full ${
-                        sortBy === "newest"
-                          ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                          : "bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                      }`}
-                      onClick={() => setSortBy("newest")}
-                    >
-                      <Clock className="mr-2 h-4 w-4" />
-                      Newest First
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className={`justify-start w-full ${
-                        sortBy === "oldest"
-                          ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                          : "bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                      }`}
-                      onClick={() => setSortBy("oldest")}
-                    >
-                      <Clock className="mr-2 h-4 w-4" />
-                      Oldest First
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className={`justify-start w-full ${
-                        sortBy === "popular"
-                          ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                          : "bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                      }`}
-                      onClick={() => setSortBy("popular")}
-                    >
-                      <TrendingUp className="mr-2 h-4 w-4" />
-                      Most Popular
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      className={`justify-start w-full ${
-                        sortBy === "comments"
-                          ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                          : "bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                      }`}
-                      onClick={() => setSortBy("comments")}
-                    >
-                      <MessageSquare className="mr-2 h-4 w-4" />
-                      Most Discussed
-                    </Button>
+                  <h3 className="mb-3 text-sm font-semibold text-foreground">Sort By</h3>
+                  <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                    {[
+                      { id: "newest", label: "Newest First", icon: Clock },
+                      { id: "oldest", label: "Oldest First", icon: Clock },
+                      { id: "popular", label: "Most Popular", icon: TrendingUp },
+                      { id: "comments", label: "Most Discussed", icon: MessageSquare },
+                    ].map((opt) => {
+                      const Icon = opt.icon
+                      const isActive = sortBy === opt.id
+                      return (
+                        <Button
+                          key={opt.id}
+                          type="button"
+                          variant={isActive ? "default" : "outline"}
+                          size="sm"
+                          onClick={() => setSortBy(opt.id)}
+                          className="justify-start"
+                        >
+                          <Icon className="mr-2 h-4 w-4" />
+                          {opt.label}
+                        </Button>
+                      )
+                    })}
                   </div>
                 </div>
               </div>
 
-              <div className="flex justify-end mt-6 pt-4 border-t border-[#323042]">
-                <Button
-                  variant="outline"
-                  className="mr-2 border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                  onClick={clearFilters}
-                >
+              <div className="mt-6 flex flex-wrap justify-end gap-3 border-t border-border pt-4">
+                <Button type="button" variant="outline" onClick={clearFilters}>
                   Clear Filters
                 </Button>
-                <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={() => setShowFilters(false)}>
+                <Button type="button" onClick={() => setShowFilters(false)}>
                   Apply Filters
                 </Button>
               </div>
@@ -348,55 +340,49 @@ export default function ExplorePage() {
           </Card>
         )}
 
-        {/* Category quick filters */}
-        <div className="flex overflow-x-auto pb-2 mb-6 hide-scrollbar">
+        {/* Quick Topic Strip */}
+        <div className="hide-scrollbar mb-6 flex overflow-x-auto pb-2">
           <div className="flex gap-2">
             <Button
-              variant="outline"
+              type="button"
+              variant={selectedCategories.length === 0 ? "default" : "outline"}
               size="sm"
-              className={`whitespace-nowrap ${
-                selectedCategories.length === 0
-                  ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                  : "bg-[#252330] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-              }`}
-              onClick={() => setSelectedCategories([])}
+              className="whitespace-nowrap"
+              onClick={() => {
+                setSelectedCategories([])
+                setVisibleCount(PAGE_SIZE)
+              }}
             >
               All Topics
             </Button>
-            {categories.slice(0, 7).map((category) => (
-              <Button
-                key={category.name}
-                variant="outline"
-                size="sm"
-                className={`whitespace-nowrap ${
-                  selectedCategories.includes(category.name)
-                    ? "bg-purple-600 hover:bg-purple-700 border-purple-600 text-white"
-                    : "bg-[#252330] border-[#323042] text-gray-300 hover:bg-[#2A2838] hover:text-gray-400"
-                }`}
-                onClick={() => setSingleCategory(category.name)}
-              >
-                {category.name}
-              </Button>
-            ))}
+            {categories.slice(0, 7).map((category) => {
+              const active = selectedCategories.some(
+                (c) => normalizeCategoryKey(c) === normalizeCategoryKey(category.name),
+              )
+              return (
+                <Button
+                  key={category.name}
+                  type="button"
+                  variant={active ? "default" : "outline"}
+                  size="sm"
+                  className="whitespace-nowrap"
+                  onClick={() => setSingleCategory(category.name)}
+                >
+                  {category.name}
+                </Button>
+              )
+            })}
             {categories.length > 7 && (
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="whitespace-nowrap bg-[#252330] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                  >
+                  <Button type="button" variant="outline" size="sm" className="whitespace-nowrap">
                     More
                     <ChevronDown className="ml-1 h-4 w-4" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent className="bg-[#252330] border-[#323042] text-gray-200">
+                <DropdownMenuContent align="end">
                   {categories.slice(7).map((category) => (
-                    <DropdownMenuItem
-                      key={category.name}
-                      className="hover:bg-[#2A2838] cursor-pointer"
-                      onClick={() => setSingleCategory(category.name)}
-                    >
+                    <DropdownMenuItem key={category.name} onClick={() => setSingleCategory(category.name)}>
                       {category.name}
                     </DropdownMenuItem>
                   ))}
@@ -406,62 +392,58 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        {/* View mode and sort options */}
-        <div className="flex justify-between items-center mb-6">
-          <div className="text-sm text-gray-400">
-            {isLoading ? "Loading posts..." : `Showing ${filteredPosts.length} posts`}
+        {/* Result Count, Sort & Layout Switch */}
+        <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+          <div className="text-sm text-muted-foreground">
+            {isLoading ? "Loading posts..." : `Showing ${displayedPosts.length} of ${filteredPosts.length} posts`}
           </div>
 
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2">
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="border-[#323042] bg-[#252330] hover:bg-[#2A2838] hidden sm:flex"
-                >
+                <Button type="button" variant="outline" size="sm">
                   {sortBy === "newest" && (
                     <>
-                      <Clock className="mr-2 h-4 w-4" />
+                      <Clock className="mr-1.5 h-4 w-4" />
                       Newest
                     </>
                   )}
                   {sortBy === "oldest" && (
                     <>
-                      <Clock className="mr-2 h-4 w-4" />
+                      <Clock className="mr-1.5 h-4 w-4" />
                       Oldest
                     </>
                   )}
                   {sortBy === "popular" && (
                     <>
-                      <TrendingUp className="mr-2 h-4 w-4" />
+                      <TrendingUp className="mr-1.5 h-4 w-4" />
                       Popular
                     </>
                   )}
                   {sortBy === "comments" && (
                     <>
-                      <MessageSquare className="mr-2 h-4 w-4" />
+                      <MessageSquare className="mr-1.5 h-4 w-4" />
                       Most Discussed
                     </>
                   )}
-                  <ChevronDown className="ml-1 h-4 w-4" />
+                  <ChevronDown className="ml-1.5 h-4 w-4" />
                 </Button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent className="bg-[#252330] border-[#323042] text-gray-200">
-                <DropdownMenuItem className="hover:bg-[#2A2838] cursor-pointer" onClick={() => setSortBy("newest")}>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setSortBy("newest")}>
                   <Clock className="mr-2 h-4 w-4" />
                   Newest First
                 </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-[#2A2838] cursor-pointer" onClick={() => setSortBy("oldest")}>
+                <DropdownMenuItem onClick={() => setSortBy("oldest")}>
                   <Clock className="mr-2 h-4 w-4" />
                   Oldest First
                 </DropdownMenuItem>
-                <DropdownMenuSeparator className="bg-[#323042]" />
-                <DropdownMenuItem className="hover:bg-[#2A2838] cursor-pointer" onClick={() => setSortBy("popular")}>
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={() => setSortBy("popular")}>
                   <TrendingUp className="mr-2 h-4 w-4" />
                   Most Popular
                 </DropdownMenuItem>
-                <DropdownMenuItem className="hover:bg-[#2A2838] cursor-pointer" onClick={() => setSortBy("comments")}>
+                <DropdownMenuItem onClick={() => setSortBy("comments")}>
                   <MessageSquare className="mr-2 h-4 w-4" />
                   Most Discussed
                 </DropdownMenuItem>
@@ -470,17 +452,21 @@ export default function ExplorePage() {
 
             <div className="flex gap-1">
               <Button
-                variant="outline"
-                size="sm"
-                className={`border-[#323042] ${viewMode === "grid" ? "bg-[#323042]" : "bg-[#252330]"}`}
+                type="button"
+                variant={viewMode === "grid" ? "default" : "outline"}
+                size="icon"
+                aria-label="Grid view"
+                aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
               >
                 <Grid3X3 className="h-4 w-4" />
               </Button>
               <Button
-                variant="outline"
-                size="sm"
-                className={`border-[#323042] ${viewMode === "list" ? "bg-[#323042]" : "bg-[#252330]"}`}
+                type="button"
+                variant={viewMode === "list" ? "default" : "outline"}
+                size="icon"
+                aria-label="List view"
+                aria-pressed={viewMode === "list"}
                 onClick={() => setViewMode("list")}
               >
                 <List className="h-4 w-4" />
@@ -489,102 +475,114 @@ export default function ExplorePage() {
           </div>
         </div>
 
-        {/* Posts display */}
+        {/* Feed Content */}
         {isLoading ? (
-          <div className={viewMode === "grid" ? "grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" : "space-y-4"}>
+          <div className={viewMode === "grid" ? "grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3" : "space-y-4"}>
             {Array.from({ length: 6 }).map((_, index) => (
-              <Skeleton key={index} className={`${viewMode === "grid" ? "h-96" : "h-32"} bg-[#252330]`} />
+              <Skeleton key={index} className={viewMode === "grid" ? "h-80 rounded-xl" : "h-32 rounded-xl"} />
             ))}
           </div>
-        ) : filteredPosts.length > 0 ? (
+        ) : displayedPosts.length > 0 ? (
           viewMode === "grid" ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-              {filteredPosts.map((post) => (
+            <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {displayedPosts.map((post) => (
                 <BlogCard key={post._id} blog={post} />
               ))}
             </div>
           ) : (
             <div className="space-y-4">
-              {filteredPosts.map((post) => (
-                <Card
+              {displayedPosts.map((post) => (
+                <Link
                   key={post._id}
-                  className="bg-[#252330] border-[#323042] hover:border-purple-500/50 transition-colors cursor-pointer"
-                  onClick={() => router.push(`/blog/${post._id}`)}
+                  href={`/blog/${post._id}`}
+                  className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  <CardContent className="p-4">
-                    <div className="flex gap-4">
-                      <div className="relative h-24 w-24 flex-shrink-0 rounded-md overflow-hidden">
-                        <Image
-                          src={post.image || "/placeholder.svg?height=96&width=96"}
-                          alt={post.title}
-                          fill
-                          className="object-cover"
-                        />
-                      </div>
-                      <div className="flex-grow">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="bg-purple-500/20 text-purple-300 text-xs px-2 py-0.5 rounded-full">
-                            {post.category}
-                          </span>
-                          <span className="text-gray-400 text-xs">{post.dateOfPost}</span>
-                          <span className="text-gray-400 text-xs">{post.readTime}</span>
+                  <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-reduce:transition-none">
+                    <CardContent className="p-4 sm:p-5">
+                      <div className="flex flex-col gap-4 sm:flex-row">
+                        <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-lg border border-border bg-secondary/45 sm:h-24 sm:w-32">
+                          {post.image ? (
+                            <Image src={post.image} alt={post.title} fill unoptimized className="object-cover" />
+                          ) : (
+                            <div className="flex h-full w-full items-center justify-center bg-brand-indigo-subtle/60">
+                              <FileText className="h-6 w-6 text-primary/50" aria-hidden="true" />
+                            </div>
+                          )}
                         </div>
-                        <h3 className="text-lg font-semibold text-white mb-1">{post.title}</h3>
-                        <p className="text-gray-400 text-sm line-clamp-2">{post.content}</p>
+                        <div className="min-w-0 flex-1">
+                          <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                            <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                              {post.category}
+                            </Badge>
+                            <span className="text-xs text-muted-foreground">{post.dateOfPost}</span>
+                            {post.readTime && <span className="text-xs text-muted-foreground">{post.readTime}</span>}
+                          </div>
+                          <h2 className="mb-1 truncate text-lg font-semibold text-foreground transition-colors group-hover:text-primary motion-reduce:transition-none">
+                            {post.title}
+                          </h2>
+                          <p className="line-clamp-2 text-sm text-muted-foreground">{post.content}</p>
 
-                        <div className="flex items-center mt-2">
-                          <div className="flex items-center mr-4">
-                            {post.authorAvatar ? (
-                              <Image
-                                src={post.authorAvatar || "/placeholder.svg?height=20&width=20"}
-                                alt={post.authorName}
-                                width={20}
-                                height={20}
-                                className="rounded-full mr-1"
-                              />
-                            ) : (
-                              <UserInitial name={post.authorName} size="sm" className="mr-1 h-5 w-5 text-xs" />
-                            )}
-                            <span className="text-xs text-gray-300">{post.authorName}</span>
-                          </div>
-                          <div className="flex items-center text-xs text-gray-400 space-x-2">
-                            <span>❤️ {post.likes?.length || 0}</span>
-                            <span>💬 {post.comments?.length || 0}</span>
+                          <div className="mt-3 flex flex-wrap items-center gap-4 text-xs text-muted-foreground">
+                            <div className="flex items-center gap-1.5">
+                              <UserInitial name={post.authorName} size="sm" className="h-5 w-5 text-[10px]" />
+                              <span className="font-medium text-foreground">{post.authorName}</span>
+                            </div>
+                            <span className="inline-flex items-center gap-1" aria-label={`${post.likes?.length || 0} likes`}>
+                              <Heart className="h-3.5 w-3.5" aria-hidden="true" />
+                              {post.likes?.length || 0}
+                            </span>
+                            <span
+                              className="inline-flex items-center gap-1"
+                              aria-label={`${post.comments?.length || 0} comments`}
+                            >
+                              <MessageSquare className="h-3.5 w-3.5" aria-hidden="true" />
+                              {post.comments?.length || 0}
+                            </span>
                           </div>
                         </div>
                       </div>
-                    </div>
-                  </CardContent>
-                </Card>
+                    </CardContent>
+                  </Card>
+                </Link>
               ))}
             </div>
           )
         ) : (
-          <div className="text-center py-12">
-            <div className="h-12 w-12 mx-auto text-gray-500 mb-4 flex items-center justify-center">
-              <Search className="h-12 w-12" />
-            </div>
-            <h3 className="text-xl font-medium text-white mb-2">No posts found</h3>
-            <p className="text-gray-400 mb-6">Try adjusting your search or filter criteria</p>
-            <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={clearFilters}>
-              Clear Filters
-            </Button>
-          </div>
+          <Card className="border-dashed border-border bg-card py-0">
+            <CardContent className="px-6 py-14 text-center">
+              <Search className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />
+              <h2 className="mb-1 text-lg font-semibold text-foreground">No posts found</h2>
+              <p className="mb-6 text-sm text-muted-foreground">Try adjusting your search or filter criteria.</p>
+              <Button type="button" onClick={clearFilters}>
+                Clear Filters
+              </Button>
+            </CardContent>
+          </Card>
         )}
 
-        {/* Load more button */}
-        {!isLoading && filteredPosts.length > 0 && (
+        {!isLoading && visibleCount < filteredPosts.length && (
           <div className="mt-8 text-center">
             <Button
+              type="button"
               variant="outline"
-              className="border-[#323042] bg-[#252330] hover:bg-[#2A2838] px-8"
-              onClick={() => console.log("Load more posts")}
+              className="px-8"
+              onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
             >
-              Load More
+              Load More ({filteredPosts.length - visibleCount} remaining)
             </Button>
           </div>
         )}
-      </div>
+      </main>
+
+      <PublicFooter />
     </div>
+  )
+}
+
+export default function ExplorePage() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-background" />}>
+      <ExploreContent />
+    </Suspense>
   )
 }

@@ -1,44 +1,71 @@
-type SizeKey = 'sm' | 'md' | 'lg' | 'xl';
+"use client"
+
+import { useEffect, useState } from "react"
+import Image from "next/image"
+import { cn } from "@/lib/utils"
+
+type SizeKey = "sm" | "md" | "lg" | "xl"
 
 const sizeClasses: Record<SizeKey, string> = {
-  sm: "h-8 w-8",
-  md: "h-10 w-10",
-  lg: "h-12 w-12",
-  xl: "h-32 w-32",
-};
+  sm: "h-8 w-8 text-xs",
+  md: "h-10 w-10 text-sm",
+  lg: "h-12 w-12 text-base",
+  xl: "h-32 w-32 text-3xl",
+}
 
 interface UserAvatarProps {
   user?: {
-    avatar?: string;
-    name?: string;
-  };
-  avatar?: string; // 👈 new prop
-  size?: SizeKey;
-  className?: string;
+    avatar?: string
+    name?: string
+    userName?: string
+  }
+  avatar?: string
+  size?: SizeKey
+  className?: string
 }
 
-const UserAvatar = ({ user, avatar, size = 'md', className = '' }: UserAvatarProps) => {
-  const avatarSize = sizeClasses[size];
+const UserAvatar = ({ user, avatar, size = "md", className = "" }: UserAvatarProps) => {
+  const avatarSize = sizeClasses[size]
+  const finalAvatar = avatar || user?.avatar
+  const displayName = user?.name || user?.userName || "User"
+  const [imgError, setImgError] = useState(false)
 
-  // Use `avatar` prop if provided, else fallback to `user?.avatar`
-  const finalAvatar = avatar || user?.avatar;
-  const displayName = user?.name || 'User';
+  useEffect(() => {
+    setImgError(false)
+  }, [finalAvatar])
+
+  const showImage = Boolean(finalAvatar && !imgError)
 
   return (
-    <div className={`relative rounded-full ${avatarSize} ${className}`}>
-      {finalAvatar ? (
-        <img
-          src={finalAvatar}
+    <div
+      className={cn(
+        "relative shrink-0 overflow-hidden rounded-full border border-border bg-secondary",
+        avatarSize,
+        className,
+      )}
+    >
+      {showImage ? (
+        <Image
+          src={finalAvatar!}
           alt={`${displayName}'s avatar`}
-          className="w-full h-full rounded-full object-cover"
+          fill
+          unoptimized
+          sizes="128px"
+          onError={() => setImgError(true)}
+          className="object-cover"
         />
       ) : (
-        <div className="w-full h-full rounded-full bg-gray-300 flex items-center justify-center text-gray-600">
+        <div
+          role="img"
+          aria-label={`${displayName}'s avatar`}
+          className="flex h-full w-full items-center justify-center rounded-full bg-brand-indigo-subtle font-semibold text-primary"
+        >
           {displayName.charAt(0).toUpperCase()}
         </div>
       )}
     </div>
-  );
-};
+  )
+}
 
-export default UserAvatar;
+export default UserAvatar
+

@@ -1,79 +1,155 @@
-'use client';
+"use client"
 
-import { useEffect, useState } from 'react';
-import ReactMarkdown from 'react-markdown';
-import remarkGfm from 'remark-gfm';
+import { useEffect, useRef, useState } from "react"
+import ReactMarkdown from "react-markdown"
+import remarkGfm from "remark-gfm"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 
 interface AiResponseProps {
-  content: string;
-  isStreaming?: boolean;
-  streamingSpeed?: number;
+  content: string
+  isStreaming?: boolean
+  streamingSpeed?: number
 }
 
-export default function AiResponse({ 
-  content, 
+export default function AiResponse({
+  content,
   isStreaming = false,
-  streamingSpeed = 30 // milliseconds per character
+  streamingSpeed = 24,
 }: AiResponseProps) {
-  const [displayedContent, setDisplayedContent] = useState('');
+  const reduceMotion = usePrefersReducedMotion()
+  const [displayedContent, setDisplayedContent] = useState(content)
+  const timeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
 
   useEffect(() => {
-    if (!isStreaming) {
-      // Show full content immediately if not streaming
-      setDisplayedContent(content);
-      return;
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current)
+      timeoutRef.current = null
     }
 
-    setDisplayedContent('');
-    let currentIndex = 0;
+    if (!isStreaming || reduceMotion || !content) {
+      setDisplayedContent(content)
+      return
+    }
 
-    const streamText = () => {
+    setDisplayedContent("")
+    let currentIndex = 0
+    let isCancelled = false
+
+    const streamStep = () => {
+      if (isCancelled) return
+      currentIndex += 1
+      setDisplayedContent(content.slice(0, currentIndex))
       if (currentIndex < content.length) {
-        // Add character by character with slight variations for natural feel
-        setDisplayedContent(content.substring(0, currentIndex + 1));
-        currentIndex++;
-
-        // Vary speed slightly for natural streaming effect
-        const randomDelay = streamingSpeed + Math.random() * 15 - 7;
-        setTimeout(streamText, randomDelay);
+        timeoutRef.current = setTimeout(streamStep, streamingSpeed)
       }
-    };
+    }
 
-    const timer = setTimeout(streamText, streamingSpeed);
+    timeoutRef.current = setTimeout(streamStep, streamingSpeed)
 
-    return () => clearTimeout(timer);
-  }, [content, isStreaming, streamingSpeed]);
+    return () => {
+      isCancelled = true
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current)
+        timeoutRef.current = null
+      }
+    }
+  }, [content, isStreaming, reduceMotion, streamingSpeed])
+
+  const isTypingActive = isStreaming && !reduceMotion && displayedContent.length < content.length
 
   return (
-    <div className="prose prose-slate dark:prose-invert max-w-none 
-                    prose-p:leading-7 prose-li:my-1 prose-headings:mb-3
-                    prose-code:bg-[#2D2A36] prose-code:text-[#E8D5F2] prose-code:px-2 prose-code:py-1 prose-code:rounded
-                    prose-pre:bg-[#2D2A36] prose-pre:border prose-pre:border-[#323042]
-                    prose-blockquote:border-l-purple-500 prose-blockquote:text-gray-300">
-      <ReactMarkdown 
+    <div className="space-y-3 text-sm leading-7 text-ink-body sm:text-[15px] [&_pre_code]:border-0 [&_pre_code]:bg-transparent [&_pre_code]:p-0 [&_pre_code]:text-inherit">
+      <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
-          code({ node, className, children, ...props }) {
-            return (
-              <code className="bg-[#2D2A36] text-[#E8D5F2] px-2 py-1 rounded text-sm" {...props}>
+          h1: ({ children, ...props }) => (
+            <h1 className="mt-4 text-lg font-bold tracking-tight text-foreground first:mt-0" {...props}>
+              {children}
+            </h1>
+          ),
+          h2: ({ children, ...props }) => (
+            <h2 className="mt-4 text-base font-semibold tracking-tight text-foreground first:mt-0" {...props}>
+              {children}
+            </h2>
+          ),
+          h3: ({ children, ...props }) => (
+            <h3 className="mt-3 text-sm font-semibold text-foreground first:mt-0" {...props}>
+              {children}
+            </h3>
+          ),
+          p: ({ children, ...props }) => (
+            <p className="leading-7 text-ink-body" {...props}>
+              {children}
+            </p>
+          ),
+          ul: ({ children, ...props }) => (
+            <ul className="list-disc space-y-1.5 pl-5 text-ink-body" {...props}>
+              {children}
+            </ul>
+          ),
+          ol: ({ children, ...props }) => (
+            <ol className="list-decimal space-y-1.5 pl-5 text-ink-body" {...props}>
+              {children}
+            </ol>
+          ),
+          li: ({ children, ...props }) => (
+            <li className="leading-relaxed" {...props}>
+              {children}
+            </li>
+          ),
+          blockquote: ({ children, ...props }) => (
+            <blockquote
+              className="border-l-2 border-primary bg-secondary/45 py-1 pl-4 pr-3 italic text-muted-foreground rounded-r-md"
+              {...props}
+            >
+              {children}
+            </blockquote>
+          ),
+          a: ({ children, ...props }) => (
+            <a className="font-medium text-primary underline-offset-4 hover:underline" {...props}>
+              {children}
+            </a>
+          ),
+          code: ({ children, ...props }) => (
+            <code
+              className="rounded border border-border bg-secondary px-1.5 py-0.5 font-mono text-[0.85em] text-foreground"
+              {...props}
+            >
+              {children}
+            </code>
+          ),
+          pre: ({ children, ...props }) => (
+            <pre
+              className="my-3 overflow-x-auto rounded-xl border border-border bg-secondary p-4 font-mono text-xs leading-6 text-foreground sm:text-sm"
+              {...props}
+            >
+              {children}
+            </pre>
+          ),
+          table: ({ children, ...props }) => (
+            <div className="my-3 w-full overflow-x-auto rounded-lg border border-border">
+              <table className="w-full border-collapse text-left text-xs sm:text-sm" {...props}>
                 {children}
-              </code>
-            );
-          },
-          pre({ node, children, ...props }) {
-            return (
-              <pre className="bg-[#2D2A36] border border-[#323042] rounded-lg p-4 overflow-x-auto" {...props}>
-                {children}
-              </pre>
-            );
-          },
+              </table>
+            </div>
+          ),
+          th: ({ children, ...props }) => (
+            <th className="border-b border-border bg-secondary/70 px-3 py-2 font-semibold text-foreground" {...props}>
+              {children}
+            </th>
+          ),
+          td: ({ children, ...props }) => (
+            <td className="border-b border-border/60 px-3 py-2 text-ink-body" {...props}>
+              {children}
+            </td>
+          ),
         }}
       >
         {displayedContent}
       </ReactMarkdown>
-      {isStreaming && displayedContent.length < content.length && (
-        <span className="inline-block w-2 h-5 ml-1 bg-purple-500 animate-pulse" />
+      {isTypingActive && (
+        <span aria-hidden="true" className="ml-1 inline-block h-4 w-1.5 rounded-xs bg-primary animate-pulse motion-reduce:hidden" />
       )}
     </div>
-  );
+  )
 }

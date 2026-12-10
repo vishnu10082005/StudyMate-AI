@@ -1,20 +1,28 @@
 "use client"
 
 import type React from "react"
-import { useState, useEffect, useCallback } from "react"
-import { Check, X, Sparkles, Star } from "lucide-react"
-import { motion } from "motion/react"
-import { Button } from "@/components/ui/button"
-import { Badge } from "@/components/ui/badge"
-import { Switch } from "@/components/ui/switch"
-import axios from "axios"
-import { useToast } from "@/components/ui/use-toast"
+import { useCallback, useEffect, useState } from "react"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
+import axios from "axios"
+import { motion } from "motion/react"
+import { Check, Sparkles, Star, X } from "lucide-react"
+import { PublicFooter } from "@/components/layout/public-footer"
+import { PublicHeader } from "@/components/layout/public-header"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { useToast } from "@/components/ui/use-toast"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 
-// Define Razorpay type for TypeScript
 declare global {
   interface Window {
-    Razorpay: any
+    Razorpay: new (options: Record<string, unknown>) => {
+      open: () => void
+      on: (event: string, callback: (res: { error?: { description?: string } }) => void) => void
+    }
   }
 }
 
@@ -23,42 +31,13 @@ interface FaqItemProps {
   answer: string
 }
 
-interface Blog {
-  _id?: string
-  id?: string
-  title: string
-  content: string
-  image: string
-  authorName: string
-  authorAvatar: string
-  dateOfPost: string
-  category: string
-  likes: any[]
-  comments: any[]
-  readTime: string
-  authorId: string
-}
-
-interface User {
-  id: string
-  name: string
-}
-
 interface UserType {
   _id?: string
   name?: string
   userName?: string
-  bio?: string
-  avatar?: string
   email: string
   isPro?: boolean
   protype: string
-  coverImage?: string
-  joinDate?: string
-  userBlogs?: Blog[]
-  followers?: User[]
-  following?: User[]
-  likes?: string[]
 }
 
 interface FeatureRowProps {
@@ -77,7 +56,6 @@ export default function PricingPage() {
   const router = useRouter()
   const [isAnnual, setIsAnnual] = useState(true)
   const [isLoggedIn, setIsLoggedIn] = useState(false)
-  const [hasMounted, setHasMounted] = useState(false)
   const [userId, setUserId] = useState<string | null>("")
   const [user, setUser] = useState<UserType | null>(null)
   const [isLoading, setIsLoading] = useState<{ [key: string]: boolean }>({
@@ -85,16 +63,11 @@ export default function PricingPage() {
     premium: false,
   })
   const { toast } = useToast()
+  const reduceMotion = usePrefersReducedMotion()
 
   useEffect(() => {
-    setHasMounted(true)
-    const loginStatus = localStorage.getItem("isLogin") === "true"
-    setIsLoggedIn(loginStatus)
-  }, [])
-
-  useEffect(() => {
-    const storedUserId = localStorage.getItem("userId")
-    setUserId(storedUserId)
+    setIsLoggedIn(localStorage.getItem("isLogin") === "true")
+    setUserId(localStorage.getItem("userId"))
   }, [])
 
   const fetchUser = useCallback(async () => {
@@ -120,6 +93,10 @@ export default function PricingPage() {
 
   const loadRazorpayScript = () => {
     return new Promise<boolean>((resolve) => {
+      if (typeof window !== "undefined" && typeof window.Razorpay === "function") {
+        resolve(true)
+        return
+      }
       const script = document.createElement("script")
       script.src = "https://checkout.razorpay.com/v1/checkout.js"
       script.onload = () => resolve(true)
@@ -128,13 +105,12 @@ export default function PricingPage() {
     })
   }
 
-  const handlePaymentSuccess = async (response: any) => {
+  const handlePaymentSuccess = async (response: Record<string, unknown>) => {
     try {
-
       const paymentData = {
         ...response,
         notes: {
-          userId: userId,
+          userId,
           planType: "Pro",
           billingCycle: isAnnual ? "annual" : "monthly",
         },
@@ -144,7 +120,6 @@ export default function PricingPage() {
         "https://studymate-ai-server.vercel.app/paymentverification",
         paymentData,
       )
-      console.log("Verification data ",verificationResponse)
       if (verificationResponse.data.success) {
         toast({
           title: "Payment Successful",
@@ -152,7 +127,7 @@ export default function PricingPage() {
           variant: "success",
         })
 
-        router.push(`/dashboard?paymentSuccess=true&referenceNumber=${verificationResponse.data.payment_id}`);
+        router.push(`/dashboard?paymentSuccess=true&referenceNumber=${verificationResponse.data.payment_id}`)
         fetchUser()
       } else {
         toast({
@@ -175,22 +150,24 @@ export default function PricingPage() {
     if (!isLoggedIn) {
       toast({
         title: "Login Required",
-        description: "Please login to purchase a subscription",
+        description: "Please log in to purchase a subscription.",
         variant: "destructive",
       })
+      router.push("/login")
       return
     }
 
     if (!user) {
       toast({
         title: "User Data Missing",
-        description: "Unable to process payment. Please try again later.",
+        description: "Unable to load your account details. Please try again shortly.",
         variant: "destructive",
       })
       return
     }
 
-    setIsLoading({ ...isLoading, [planType.toLowerCase()]: true })
+    const planKey = planType.toLowerCase()
+    setIsLoading((prev) => ({ ...prev, [planKey]: true }))
 
     try {
       const isScriptLoaded = await loadRazorpayScript()
@@ -200,212 +177,196 @@ export default function PricingPage() {
           description: "Failed to load payment gateway. Please try again.",
           variant: "destructive",
         })
-        setIsLoading({ ...isLoading, [planType.toLowerCase()]: false })
         return
       }
 
-      try {
-        const {
-          data: { key },
-        } = await axios.get("https://studymate-ai-server.vercel.app/api/getkey")
+      const {
+        data: { key },
+      } = await axios.get("https://studymate-ai-server.vercel.app/api/getkey")
 
-        console.log("This is the user Id ",userId);
-        const {
-          data: { order },
-        } = await axios.post(`https://studymate-ai-server.vercel.app/checkout/${userId}`, {
-          amount,
-          protype: planType,
-        })
+      const {
+        data: { order },
+      } = await axios.post(`https://studymate-ai-server.vercel.app/checkout/${userId}`, {
+        amount,
+        protype: planType,
+      })
 
-        const options = {
-          key,
-          amount: order.amount,
-          currency: "INR",
-          name: "StudyMate AI",
-          description: `${description}`,
-          image:
-            "https://sdmntprwestus.oaiusercontent.com/files/00000000-5950-6230-8447-e439211cc1f7/raw?se=2025-04-21T05%3A48%3A31Z&sp=r&sv=2024-08-04&sr=b&scid=a24cf6dd-0a3b-51fa-8d25-9f229584f534&skoid=51916beb-8d6a-49b8-8b29-ca48ed86557e&sktid=a48cca56-e6da-484e-a814-9c849652bcb3&skt=2025-04-20T17%3A28%3A40Z&ske=2025-04-21T17%3A28%3A40Z&sks=b&skv=2024-08-04&sig=FKiPLiPrAopb/nwsMd8kXA29ZfpVPnCtlwD3K/lvgpQ%3D",
-          order_id: order.id,
-          prefill: {
-            name: user.name || user.userName || "User",
-            email: user.email,
-            contact: "9999999999",
-          },
-          notes: {
-            userId: userId,
-            planType: planType,
-            billingCycle: isAnnual ? "annual" : "monthly",
-          },
-          theme: {
-            color: "#8B5CF6",
-          },
- 
-          handler: (response: any) => {
-            console.log("response this is the response ",response)
-            handlePaymentSuccess(response)
-          },
-        }
-        const razorpay = new window.Razorpay(options)
-        razorpay.on("payment.failed", (response: any) => {
-          toast({
-            title: "Payment Failed",
-            description: response.error.description || "Your payment was unsuccessful. Please try again.",
-            variant: "destructive",
-          })
-        })
+      const options = {
+        key,
+        amount: order.amount,
+        currency: "INR",
+        name: "StudyMate AI",
+        description,
+        order_id: order.id,
+        prefill: {
+          name: user.name || user.userName || "User",
+          email: user.email,
+          contact: "9999999999",
+        },
+        notes: {
+          userId,
+          planType,
+          billingCycle: isAnnual ? "annual" : "monthly",
+        },
+        theme: {
+          color: "#4F46E5",
+        },
+        handler: (response: Record<string, unknown>) => {
+          handlePaymentSuccess(response)
+        },
+      }
 
-        razorpay.open()
-      } catch (error) {
-        console.error("Razorpay error:", error)
+      const razorpay = new window.Razorpay(options)
+      razorpay.on("payment.failed", (response) => {
         toast({
-          title: "Payment Error",
-          description: "Failed to initialize payment. Please try again later.",
+          title: "Payment Failed",
+          description: response?.error?.description || "Your payment was unsuccessful. Please try again.",
           variant: "destructive",
         })
-      }
+      })
+
+      razorpay.open()
     } catch (error) {
-      console.error("Checkout error:", error)
+      console.error("Razorpay error:", error)
       toast({
-        title: "Error",
-        description: "Something went wrong. Please try again.",
+        title: "Payment Error",
+        description: "Failed to initialize payment. Please try again later.",
         variant: "destructive",
       })
     } finally {
-      setIsLoading({ ...isLoading, [planType.toLowerCase()]: false })
+      setIsLoading((prev) => ({ ...prev, [planKey]: false }))
     }
   }
 
-  const handlePlanChange = () => {
-    setIsAnnual(!isAnnual)
-  }
-
   return (
-    <div className="min-h-screen bg-[#1E1C26] text-white pb-20">
-      {/* Header with animated gradient background */}
-      <div className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-r from-purple-900/20 via-fuchsia-900/20 to-pink-900/20"></div>
-        <div className="absolute inset-0 bg-[url('/noise.png')] opacity-10 mix-blend-overlay"></div>
+    <div className="min-h-screen bg-background text-foreground">
+      <PublicHeader />
 
-        {/* Animated gradient orbs */}
-        <div className="absolute top-20 left-1/4 w-72 h-72 bg-purple-600/30 rounded-full filter blur-[100px] animate-blob"></div>
-        <div className="absolute top-40 right-1/4 w-72 h-72 bg-pink-600/20 rounded-full filter blur-[100px] animate-blob animation-delay-2000"></div>
-        <div className="absolute -bottom-20 left-1/3 w-72 h-72 bg-blue-600/20 rounded-full filter blur-[100px] animate-blob animation-delay-4000"></div>
+      {/* Editorial Hero Header */}
+      <section className="relative overflow-hidden border-b border-border bg-background py-16 sm:py-20">
+        <div
+          aria-hidden="true"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)]"
+        />
 
-        <div className="relative pt-32 pb-20 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto text-center">
-          <motion.h1
-            className="text-4xl md:text-5xl lg:text-6xl font-bold mb-6"
-            initial={{ opacity: 0, y: 20 }}
+        <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, y: 12 }}
             animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5 }}
+            transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 via-fuchsia-400 to-pink-400">
+            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+              Simple, transparent plans
+            </Badge>
+            <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
               Choose Your Learning Journey
-            </span>
-          </motion.h1>
-          <motion.p
-            className="text-lg md:text-xl text-gray-300 max-w-3xl mx-auto mb-10"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.1 }}
-          >
-            Unlock the full potential of AI-powered learning with a plan that fits your needs
-          </motion.p>
+            </h1>
+            <p className="mx-auto mt-4 max-w-2xl text-base text-muted-foreground sm:text-lg">
+              Start free with core AI study tools, or upgrade to Pro for unlimited summaries, mind maps, and study blogs.
+            </p>
+          </motion.div>
 
-          {/* Billing toggle */}
           {!user?.isPro && (
-            <motion.div
-              className="flex items-center justify-center space-x-3 mb-12"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.2 }}
-            >
-              <span className={`text-sm ${!isAnnual ? "text-white" : "text-gray-400"}`}>Monthly</span>
-              <div className="flex items-center">
-                <Switch id="billing-toggle" checked={isAnnual} onCheckedChange={handlePlanChange} />
-              </div>
-              <div className="flex items-center">
-                <span className={`text-sm ${isAnnual ? "text-white" : "text-gray-400"}`}>Annual</span>
-                <Badge className="ml-2 bg-gradient-to-r from-purple-500 to-pink-500 text-white border-0">
-                  Save 20%
-                </Badge>
-              </div>
-            </motion.div>
+            <div className="mt-8 flex items-center justify-center gap-3">
+              <Label
+                htmlFor="billing-toggle"
+                className={`cursor-pointer text-sm font-medium ${!isAnnual ? "text-foreground" : "text-muted-foreground"}`}
+              >
+                Monthly
+              </Label>
+              <Switch
+                id="billing-toggle"
+                aria-label="Toggle annual billing"
+                checked={isAnnual}
+                onCheckedChange={() => setIsAnnual((prev) => !prev)}
+              />
+              <Label
+                htmlFor="billing-toggle"
+                className={`flex cursor-pointer items-center gap-2 text-sm font-medium ${
+                  isAnnual ? "text-foreground" : "text-muted-foreground"
+                }`}
+              >
+                <span>Annual</span>
+                <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary">Save 20%</Badge>
+              </Label>
+            </div>
           )}
         </div>
-      </div>
+      </section>
 
-      {/* Pricing cards */}
-      {!user?.isPro ? (
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
-            {/* Free Plan */}
-            <motion.div
-              className="relative bg-[#2A2833] rounded-xl overflow-hidden border border-gray-800 shadow-xl"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.3 }}
-            >
-              <div className="p-6 sm:p-8">
-                <h3 className="text-xl font-semibold mb-2 text-gray-200">Starter</h3>
-                <p className="text-gray-400 text-sm mb-6">Perfect for trying out StudyMate AI</p>
-
-                <div className="mb-6">
-                  <span className="text-4xl font-bold">₹0</span>
-                  <span className="text-gray-400 ml-2">/ forever</span>
+      {/* Pricing Cards */}
+      <main className="mx-auto max-w-7xl px-4 py-14 sm:px-6 lg:px-8">
+        {!user?.isPro ? (
+          <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
+            {/* Starter Plan */}
+            <Card className="flex flex-col border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+              <CardHeader>
+                <CardTitle className="text-xl text-foreground">Starter</CardTitle>
+                <CardDescription>Everything you need to start organizing study notes</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1 space-y-6">
+                <div>
+                  <span className="text-4xl font-bold tracking-tight text-foreground">₹0</span>
+                  <span className="ml-2 text-sm text-muted-foreground">/ forever</span>
                 </div>
 
-                <Button className="w-full bg-[#323042] hover:bg-[#3a3850] mb-6">Get Started</Button>
+                <Button asChild variant="outline" className="w-full font-semibold">
+                  <Link href={isLoggedIn ? "/dashboard" : "/register"}>
+                    {isLoggedIn ? "Open Workspace" : "Get Started Free"}
+                  </Link>
+                </Button>
 
-                <div className="space-y-4">
+                <div className="space-y-3 pt-2">
                   <FeatureItem included>
                     <span>Basic AI Mind Maps</span>
-                    <Badge className="ml-2 bg-gray-700 text-gray-300 text-xs">Limited</Badge>
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      5 / month
+                    </Badge>
                   </FeatureItem>
                   <FeatureItem included>
                     <span>Smart Summaries</span>
-                    <Badge className="ml-2 bg-gray-700 text-gray-300 text-xs">3/month</Badge>
+                    <Badge variant="secondary" className="ml-2 text-xs">
+                      5 / day
+                    </Badge>
                   </FeatureItem>
                   <FeatureItem included>Study Chat (Basic)</FeatureItem>
-                  <FeatureItem included>Smart Todo's (Basic)</FeatureItem>
+                  <FeatureItem included>Smart Todos</FeatureItem>
                   <FeatureItem>Priority Support</FeatureItem>
-                  <FeatureItem>Advanced AI Features</FeatureItem>
+                  <FeatureItem>Unlimited Mind Maps & Blogs</FeatureItem>
                   <FeatureItem>Unlimited Storage</FeatureItem>
                 </div>
-              </div>
-            </motion.div>
+              </CardContent>
+            </Card>
 
             {/* Pro Plan */}
-            <motion.div
-              className="relative bg-[#2A2833] rounded-xl overflow-hidden border border-purple-500/30 shadow-xl transform md:scale-105 md:-translate-y-2"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.4 }}
-            >
-              {/* Popular badge */}
-              <div className="absolute top-0 right-0">
-                <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-semibold px-4 py-1 rounded-bl-lg">
-                  MOST POPULAR
-                </div>
+            <Card className="relative flex flex-col border-2 border-primary bg-card shadow-[0_10px_30px_rgba(79,70,229,0.09)]">
+              <div className="flex items-center justify-between border-b border-brand-indigo-border bg-brand-indigo-subtle/60 px-6 py-2.5">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+                  <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
+                  Most Popular
+                </span>
+                <Badge className="bg-primary text-primary-foreground">Recommended</Badge>
               </div>
-
-              {/* Glow effect */}
-              <div className="absolute inset-0 bg-gradient-to-b from-purple-600/10 to-transparent"></div>
-
-              <div className="p-6 sm:p-8 relative">
-                <div className="flex items-center mb-2">
-                  <h3 className="text-xl font-semibold text-white">Pro</h3>
-                  <Sparkles className="h-5 w-5 text-purple-400 ml-2" />
-                </div>
-                <p className="text-gray-300 text-sm mb-6">For serious students and professionals</p>
-
-                <div className="mb-6">
-                  <span className="text-4xl font-bold">₹{isAnnual ? "399" : "599"}</span>
-                  <span className="text-gray-400 ml-2">/ {isAnnual ? "month" : "month"}</span>
-                  {isAnnual && <div className="text-sm text-purple-400">Billed annually (₹{399 * 12})</div>}
+              <CardHeader>
+                <CardTitle className="text-xl text-foreground">Pro</CardTitle>
+                <CardDescription>Built for focused daily studying and exam prep</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1 space-y-6">
+                <div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-4xl font-bold tracking-tight text-foreground">
+                      ₹{isAnnual ? "399" : "599"}
+                    </span>
+                    <span className="text-sm text-muted-foreground">/ month</span>
+                  </div>
+                  {isAnnual && (
+                    <p className="mt-1 text-xs font-medium text-primary">Billed annually (₹{399 * 12}/year)</p>
+                  )}
                 </div>
 
                 <Button
-                  className="w-full bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 border-0 mb-6 cursor-pointer"
+                  type="button"
+                  className="w-full font-semibold"
                   onClick={() =>
                     checkoutHandler(
                       isAnnual ? 399 * 12 : 599,
@@ -415,362 +376,277 @@ export default function PricingPage() {
                   }
                   disabled={isLoading.pro}
                 >
-                  {isLoading.pro ? "Processing..." : "Get Pro"}
+                  {isLoading.pro ? "Processing..." : "Upgrade to Pro"}
                 </Button>
 
-                <div className="space-y-4">
+                <div className="space-y-3 pt-2">
                   <FeatureItem included>
                     <span>Advanced AI Mind Maps</span>
-                    <Badge className="ml-2 bg-purple-900/50 text-purple-300 text-xs">Unlimited</Badge>
+                    <Badge className="ml-2 border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                      Unlimited
+                    </Badge>
                   </FeatureItem>
                   <FeatureItem included>
                     <span>Smart Summaries</span>
-                    <Badge className="ml-2 bg-purple-900/50 text-purple-300 text-xs">Unlimited</Badge>
+                    <Badge className="ml-2 border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                      Unlimited
+                    </Badge>
                   </FeatureItem>
                   <FeatureItem included>Study Chat (Advanced)</FeatureItem>
-                  <FeatureItem included>Smart Todo's (Advanced)</FeatureItem>
+                  <FeatureItem included>Smart Todos (Advanced)</FeatureItem>
                   <FeatureItem included>Priority Support</FeatureItem>
-                  <FeatureItem included>Advanced AI Features</FeatureItem>
-                  <FeatureItem>Unlimited Storage</FeatureItem>
+                  <FeatureItem included>Unlimited Study Blogs</FeatureItem>
+                  <FeatureItem>Team Storage & Shared Maps</FeatureItem>
                 </div>
-              </div>
-            </motion.div>
+              </CardContent>
+            </Card>
 
             {/* Premium Plan */}
-            <motion.div
-              className="relative bg-[#2A2833] rounded-xl overflow-hidden border border-gray-800 shadow-xl"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.5 }}
-            >
-              <div className="p-6 sm:p-8 cursor-not-allowed">
-                <div className="flex items-center mb-2">
-                  <h3 className="text-xl font-semibold text-gray-200">Premium</h3>
-                  <Star className="h-5 w-5 text-yellow-400 ml-2" />
+            <Card className="flex flex-col border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+              <CardHeader>
+                <div className="flex items-center justify-between gap-2">
+                  <CardTitle className="flex items-center gap-2 text-xl text-foreground">
+                    <span>Premium</span>
+                    <Star className="h-4 w-4 text-warning" aria-hidden="true" />
+                  </CardTitle>
+                  <Badge variant="outline">Coming Soon</Badge>
                 </div>
-                <p className="text-gray-400 text-sm mb-6">For power users and teams</p>
-
-                <div className="mb-6">
-                  <span className="text-4xl font-bold">₹{isAnnual ? "699" : "999"}</span>
-                  <span className="text-gray-400 ml-2">/ {isAnnual ? "month" : "month"}</span>
-                  {isAnnual && <div className="text-sm text-purple-400">Billed annually (₹{699 * 12})</div>}
+                <CardDescription>For collaborative study groups and institutions</CardDescription>
+              </CardHeader>
+              <CardContent className="flex-1 space-y-6">
+                <div>
+                  <div className="flex items-baseline gap-1.5">
+                    <span className="text-4xl font-bold tracking-tight text-foreground">
+                      ₹{isAnnual ? "699" : "999"}
+                    </span>
+                    <span className="text-sm text-muted-foreground">/ month</span>
+                  </div>
+                  {isAnnual && (
+                    <p className="mt-1 text-xs font-medium text-muted-foreground">Billed annually (₹{699 * 12}/year)</p>
+                  )}
                 </div>
 
-                <Button className="w-full bg-[#323042] mb-6 cursor-not-allowed" disabled={isLoading.premium}>
-                  {isLoading.premium ? "Processing..." : "Get Premium"}
+                <Button type="button" variant="secondary" className="w-full" disabled>
+                  Coming Soon
                 </Button>
 
-                <div className="space-y-4">
+                <div className="space-y-3 pt-2">
                   <FeatureItem included>
                     <span>Everything in Pro</span>
-                    <Badge className="ml-2 bg-yellow-900/50 text-yellow-300 text-xs">Enhanced</Badge>
+                    <Badge className="ml-2 border-warning-border bg-warning-subtle text-warning text-xs">
+                      Enhanced
+                    </Badge>
                   </FeatureItem>
-                  <FeatureItem included>
-                    <span>Team Collaboration</span>
-                    <Badge className="ml-2 bg-yellow-900/50 text-yellow-300 text-xs">New</Badge>
-                  </FeatureItem>
+                  <FeatureItem included>Team Collaboration</FeatureItem>
                   <FeatureItem included>API Access</FeatureItem>
-                  <FeatureItem included>Custom AI Training</FeatureItem>
-                  <FeatureItem included>24/7 Premium Support</FeatureItem>
+                  <FeatureItem included>Custom Study Models</FeatureItem>
+                  <FeatureItem included>24/7 Priority Support</FeatureItem>
                   <FeatureItem included>Advanced Analytics</FeatureItem>
                   <FeatureItem included>Unlimited Storage</FeatureItem>
                 </div>
-              </div>
-            </motion.div>
+              </CardContent>
+            </Card>
           </div>
-        </div>
-      ) : (
-        <div className="flex justify-center px-4">
-          <motion.div
-            className="relative bg-[#2A2833] rounded-xl overflow-hidden border border-purple-500/30 shadow-xl transform md:scale-105 md:-translate-y-2"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 0.4 }}
-          >
-            <div className="absolute top-0 right-0">
-              <div className="bg-gradient-to-r from-purple-500 to-pink-500 text-white text-xs font-semibold px-4 py-1 rounded-bl-lg">
-                CURRENT PLAN
+        ) : (
+          <div className="mx-auto max-w-md">
+            <Card className="border-2 border-primary bg-card shadow-[0_10px_30px_rgba(79,70,229,0.09)]">
+              <div className="flex items-center justify-between border-b border-brand-indigo-border bg-brand-indigo-subtle/60 px-6 py-2.5">
+                <span className="text-xs font-semibold uppercase tracking-wide text-primary">Active Subscription</span>
+                <Badge className="bg-primary text-primary-foreground">CURRENT PLAN</Badge>
               </div>
+              <CardHeader>
+                <CardTitle className="flex items-center gap-2 text-xl text-foreground">
+                  <span>Pro Plan</span>
+                  <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                </CardTitle>
+                <CardDescription>Full unlimited access to all active StudyMate AI study tools</CardDescription>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="space-y-3">
+                  <FeatureItem included>Unlimited AI Mind Maps</FeatureItem>
+                  <FeatureItem included>Unlimited Smart Summaries</FeatureItem>
+                  <FeatureItem included>Study Chat (Advanced)</FeatureItem>
+                  <FeatureItem included>Unlimited AI Blogs</FeatureItem>
+                  <FeatureItem included>Priority Support</FeatureItem>
+                </div>
+              </CardContent>
+              <CardFooter>
+                <Button asChild className="w-full">
+                  <Link href="/dashboard">Return to Dashboard</Link>
+                </Button>
+              </CardFooter>
+            </Card>
+          </div>
+        )}
+
+        {/* Feature Comparison Table */}
+        <section className="mt-20">
+          <div className="mb-8 text-center">
+            <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">Compare Features</h2>
+            <p className="mt-2 text-sm text-muted-foreground sm:text-base">
+              See what is included across each plan tier
+            </p>
+          </div>
+
+          <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+            <div className="overflow-x-auto">
+              <table className="w-full border-collapse text-sm">
+                <caption className="sr-only">StudyMate AI plan feature comparison</caption>
+                <thead>
+                  <tr className="border-b border-border bg-secondary/55">
+                    <th scope="col" className="px-5 py-4 text-left font-semibold text-foreground">
+                      Feature
+                    </th>
+                    <th scope="col" className="px-5 py-4 text-center font-semibold text-foreground">
+                      Starter {!user?.isPro && "(Current)"}
+                    </th>
+                    <th scope="col" className="px-5 py-4 text-center font-semibold text-primary">
+                      Pro {user?.isPro && user.protype === "Pro" && "(Current)"}
+                    </th>
+                    <th scope="col" className="px-5 py-4 text-center font-semibold text-muted-foreground">
+                      Premium (Coming Soon)
+                    </th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  <FeatureRow
+                    feature="AI Mind Maps"
+                    starter="5 per month"
+                    pro="Unlimited"
+                    premium="Unlimited + Team Maps"
+                  />
+                  <FeatureRow
+                    feature="Smart Summaries"
+                    starter="5 per day"
+                    pro="Unlimited"
+                    premium="Unlimited + Enhanced"
+                  />
+                  <FeatureRow
+                    feature="Study Chat"
+                    starter="Basic (Unlimited)"
+                    pro="Advanced (Unlimited)"
+                    premium="Premium (Unlimited)"
+                  />
+                  <FeatureRow
+                    feature="Smart Todos"
+                    starter="Basic features"
+                    pro="Advanced features"
+                    premium="Premium features"
+                  />
+                  <FeatureRow
+                    feature="AI Blogs"
+                    starter="5 per account"
+                    pro="Unlimited"
+                    premium="Unlimited + Analytics"
+                  />
+                  <FeatureRow feature="Storage" starter="500 MB" pro="10 GB" premium="Unlimited" />
+                  <FeatureRow feature="Team Collaboration" starter={false} pro={false} premium={true} />
+                  <FeatureRow feature="API Access" starter={false} pro={false} premium={true} />
+                  <FeatureRow feature="Support" starter="Email" pro="Priority Email" premium="24/7 Premium" />
+                </tbody>
+              </table>
             </div>
-            <div className="absolute inset-0 bg-gradient-to-b from-purple-600/10 to-transparent"></div>
-            <div className="p-6 sm:p-8 relative">
-              <div className="flex items-center mb-2">
-                <h3 className="text-xl font-semibold text-white">Pro</h3>
-                <Sparkles className="h-5 w-5 text-purple-400 ml-2" />
-              </div>
-              <p className="text-gray-300 text-sm mb-6">For serious students and professionals</p>
-              <div className="mb-6 w-3xl">
-                <span className="text-4xl font-bold">₹{isAnnual ? "399" : "599"}</span>
-                <span className="text-gray-400 ml-2">/ {isAnnual ? "month" : "month"}</span>
-              </div>
-              <div className="space-y-4">
-                <FeatureItem included>
-                  <span>Advanced AI Mind Maps</span>
-                  <Badge className="ml-2 bg-purple-900/50 text-purple-300 text-xs">Unlimited</Badge>
-                </FeatureItem>
-                <FeatureItem included>
-                  <span>Smart Summaries</span>
-                  <Badge className="ml-2 bg-purple-900/50 text-purple-300 text-xs">Unlimited</Badge>
-                </FeatureItem>
-                <FeatureItem included>Study Chat (Advanced)</FeatureItem>
-                <FeatureItem included>Smart Todo's (Advanced)</FeatureItem>
-                <FeatureItem included>Priority Support</FeatureItem>
-                <FeatureItem included>Advanced AI Features</FeatureItem>
-                <FeatureItem>Unlimited Storage</FeatureItem>
-              </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
+          </Card>
+        </section>
 
-      {/* Feature comparison */}
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
-        <motion.h2
-          className="text-2xl md:text-3xl font-bold text-center mb-12"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.6 }}
-        >
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
-            Compare Features
-          </span>
-        </motion.h2>
-
-        <motion.div
-          className="overflow-x-auto"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.7 }}
-        >
-          <table className="w-full border-collapse">
-            <thead>
-              <tr className="border-b border-gray-800">
-                <th className="py-4 px-4 text-left text-gray-300 font-medium">Feature</th>
-                <th className="py-4 px-4 text-center text-gray-300 font-medium">
-                  Starter {!user?.isPro && "(Current)"}
-                </th>
-                <th className="py-4 px-4 text-center text-purple-400 font-medium">
-                  Pro {user?.isPro && user.protype === "Pro" && "(Current)"}
-                </th>
-                <th className="py-4 px-4 text-center text-yellow-400 font-medium">Premium (Yet To Launch)</th>
-              </tr>
-            </thead>
-            <tbody>
-              <FeatureRow
-                feature="AI Mind Maps"
-                starter="Basic (5 maps)"
-                pro="Unlimited"
-                premium="Unlimited + Team Maps"
-              />
-              <FeatureRow
-                feature="Smart Summaries"
-                starter="5 per day"
-                pro="Unlimited"
-                premium="Unlimited + Enhanced"
-              />
-              <FeatureRow
-                feature="Study Chat"
-                starter="Basic (Unlimited)"
-                pro="Advanced (Unlimited)"
-                premium="Premium (Unlimited)"
-              />
-              <FeatureRow
-                feature="Smart Todo's"
-                starter="Basic features"
-                pro="Advanced features"
-                premium="Premium features"
-              />
-              <FeatureRow
-                feature="Blogs"
-                starter="5 Per account"
-                pro="Pro (Unlimited)"
-                premium="Advanced (Unlimited)"
-              />
-              <FeatureRow feature="Storage" starter="500 MB" pro="10 GB" premium="Unlimited" />
-              <FeatureRow feature="Team Collaboration" starter={false} pro={false} premium={true} />
-              <FeatureRow feature="API Access" starter={false} pro={false} premium={true} />
-              <FeatureRow feature="Custom AI Training" starter={false} pro={false} premium={true} />
-              <FeatureRow feature="Support" starter="Email" pro="Priority Email" premium="24/7 Premium" />
-            </tbody>
-          </table>
-        </motion.div>
-      </div>
-
-      {/* FAQ Section */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
-        <motion.h2
-          className="text-2xl md:text-3xl font-bold text-center mb-12"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.8 }}
-        >
-          <span className="bg-clip-text text-transparent bg-gradient-to-r from-purple-400 to-pink-400">
+        {/* FAQ */}
+        <section className="mx-auto mt-20 max-w-3xl">
+          <h2 className="mb-8 text-center text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
             Frequently Asked Questions
-          </span>
-        </motion.h2>
+          </h2>
 
-        <motion.div
-          className="space-y-6"
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, delay: 0.9 }}
-        >
-          <FaqItem
-            question="Can I switch between plans?"
-            answer="Yes, you can upgrade or downgrade your plan at any time. If you upgrade, the new features will be available immediately. If you downgrade, the changes will take effect at the end of your current billing cycle."
-          />
-          <FaqItem
-            question="Is there a student discount?"
-            answer="Yes! Students and educators can get 50% off any paid plan. Just verify your status with your academic email address during signup."
-          />
-          <FaqItem
-            question="How does the free plan work?"
-            answer="The free plan gives you access to basic features with some limitations. It's perfect for trying out StudyMate AI and seeing how it can help your learning journey."
-          />
-          <FaqItem
-            question="Can I cancel anytime?"
-            answer="Absolutely. There are no long-term contracts or commitments. You can cancel your subscription at any time, and you won't be charged for the next billing cycle."
-          />
-          <FaqItem
-            question="What payment methods do you accept?"
-            answer="We accept all major credit cards through our secure payment gateway, Razorpay. For annual plans, we also offer invoicing options for businesses and educational institutions."
-          />
-        </motion.div>
-      </div>
+          <div className="space-y-4">
+            <FaqItem
+              question="Can I switch between plans?"
+              answer="Yes, you can upgrade at any time. Upgraded features become available immediately once verification completes."
+            />
+            <FaqItem
+              question="How does the free Starter plan work?"
+              answer="The Starter plan gives you access to AI Chat, Todo lists, 5 daily smart summaries, and monthly allowances for mind maps and blogs."
+            />
+            <FaqItem
+              question="Can I cancel anytime?"
+              answer="Yes. There are no long-term lock-ins or hidden cancellation commitments."
+            />
+            <FaqItem
+              question="What payment methods are accepted?"
+              answer="Payments are processed securely via Razorpay supporting UPI, major cards, and netbanking."
+            />
+          </div>
+        </section>
 
-      {!user?.isPro && (
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 mt-20">
-          <motion.div
-            className="relative rounded-2xl overflow-hidden"
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, delay: 1 }}
-          >
-            {/* Background gradient */}
-            <div className="absolute inset-0 bg-gradient-to-r from-purple-900/80 via-fuchsia-900/80 to-pink-900/80"></div>
-            <div className="absolute inset-0 bg-[url('/noise.png')] opacity-10 mix-blend-overlay"></div>
-
-            {/* Animated particles */}
-            <div className="absolute inset-0 overflow-hidden">
-              {Array.from({ length: 20 }).map((_, i) => (
-                <div
-                  key={i}
-                  className="absolute w-2 h-2 rounded-full bg-white opacity-20 animate-float"
-                  style={{
-                    top: `${Math.random() * 100}%`,
-                    left: `${Math.random() * 100}%`,
-                    animationDuration: `${Math.random() * 10 + 10}s`,
-                    animationDelay: `${Math.random() * 5}s`,
-                  }}
-                />
-              ))}
-            </div>
-
-            <div className="relative py-16 px-6 sm:px-12 text-center">
-              <h2 className="text-3xl md:text-4xl font-bold mb-6 text-white">
-                Ready to Transform Your Learning Experience?
+        {/* Bottom CTA */}
+        {!user?.isPro && (
+          <section className="mt-20">
+            <Card className="border-border bg-card p-8 text-center shadow-[0_8px_30px_rgba(24,24,27,0.05)] sm:p-12">
+              <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+                Ready to Transform Your Learning?
               </h2>
-              <p className="text-lg text-gray-200 mb-8 max-w-2xl mx-auto">
-                Join thousands of students and professionals who are already using StudyMate AI to learn faster and
-                retain more.
+              <p className="mx-auto mt-3 max-w-xl text-sm text-muted-foreground sm:text-base">
+                Create a free account in seconds and organize your notes, visual mind maps, and study tasks.
               </p>
-              <div className="flex flex-col sm:flex-row justify-center gap-4">
-                <Button className="bg-white text-purple-900 hover:bg-gray-100">Try For Free</Button>
-                <Button className="bg-transparent border border-white hover:bg-white/10">Schedule a Demo</Button>
+              <div className="mt-7 flex flex-col justify-center gap-3 sm:flex-row">
+                <Button asChild size="lg" className="font-semibold">
+                  <Link href="/register">Try For Free</Link>
+                </Button>
+                <Button asChild variant="outline" size="lg" className="font-semibold">
+                  <Link href="/producttour">View Product Tour</Link>
+                </Button>
               </div>
-            </div>
-          </motion.div>
-        </div>
-      )}
+            </Card>
+          </section>
+        )}
+      </main>
 
-      <style jsx global>{`
-        @keyframes blob {
-          0% { transform: translate(0px, 0px) scale(1); }
-          33% { transform: translate(30px, -50px) scale(1.1); }
-          66% { transform: translate(-20px, 20px) scale(0.9); }
-          100% { transform: translate(0px, 0px) scale(1); }
-        }
-        
-        @keyframes float {
-          0% { transform: translateY(0) rotate(0deg); opacity: 0.2; }
-          50% { opacity: 0.5; }
-          100% { transform: translateY(-100px) rotate(360deg); opacity: 0; }
-        }
-        
-        .animate-blob {
-          animation: blob 7s infinite;
-        }
-        
-        .animation-delay-2000 {
-          animation-delay: 2s;
-        }
-        
-        .animation-delay-4000 {
-          animation-delay: 4s;
-        }
-        
-        .animate-float {
-          animation: float 10s linear infinite;
-        }
-      `}</style>
+      <PublicFooter />
     </div>
   )
 }
 
-// Helper components
 const FeatureItem: React.FC<FeatureItemProps> = ({ children, included = false }) => (
-  <div className="flex items-center">
+  <div className="flex items-start gap-2.5 text-sm">
     {included ? (
-      <Check className="h-5 w-5 text-green-400 mr-2 flex-shrink-0" />
+      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" aria-hidden="true" />
     ) : (
-      <X className="h-5 w-5 text-gray-500 mr-2 flex-shrink-0" />
+      <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
     )}
-    <span className={included ? "text-gray-300" : "text-gray-500"}>{children}</span>
+    <span className={included ? "text-ink-body" : "text-muted-foreground/80"}>{children}</span>
   </div>
 )
 
+const BooleanCell = ({ value }: { value: boolean }) =>
+  value ? (
+    <span className="inline-flex items-center justify-center">
+      <Check className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+      <span className="sr-only">Included</span>
+    </span>
+  ) : (
+    <span className="inline-flex items-center justify-center">
+      <X className="h-4 w-4 text-muted-foreground/60" aria-hidden="true" />
+      <span className="sr-only">Not included</span>
+    </span>
+  )
+
 const FeatureRow: React.FC<FeatureRowProps> = ({ feature, starter, pro, premium }) => (
-  <tr className="border-b border-gray-800">
-    <td className="py-4 px-4 text-left text-gray-300">{feature}</td>
-    <td className="py-4 px-4 text-center">
-      {typeof starter === "boolean" ? (
-        starter ? (
-          <Check className="h-5 w-5 text-green-400 mx-auto" />
-        ) : (
-          <X className="h-5 w-5 text-gray-500 mx-auto" />
-        )
-      ) : (
-        <span className="text-gray-400 text-sm">{starter}</span>
-      )}
+  <tr className="hover:bg-secondary/25">
+    <td className="px-5 py-4 font-medium text-foreground">{feature}</td>
+    <td className="px-5 py-4 text-center text-muted-foreground">
+      {typeof starter === "boolean" ? <BooleanCell value={starter} /> : starter}
     </td>
-    <td className="py-4 px-4 text-center">
-      {typeof pro === "boolean" ? (
-        pro ? (
-          <Check className="h-5 w-5 text-green-400 mx-auto" />
-        ) : (
-          <X className="h-5 w-5 text-gray-500 mx-auto" />
-        )
-      ) : (
-        <span className="text-purple-400 text-sm">{pro}</span>
-      )}
+    <td className="px-5 py-4 text-center font-medium text-primary">
+      {typeof pro === "boolean" ? <BooleanCell value={pro} /> : pro}
     </td>
-    <td className="py-4 px-4 text-center">
-      {typeof premium === "boolean" ? (
-        premium ? (
-          <Check className="h-5 w-5 text-green-400 mx-auto" />
-        ) : (
-          <X className="h-5 w-5 text-gray-500 mx-auto" />
-        )
-      ) : (
-        <span className="text-yellow-400 text-sm">{premium}</span>
-      )}
+    <td className="px-5 py-4 text-center text-muted-foreground">
+      {typeof premium === "boolean" ? <BooleanCell value={premium} /> : premium}
     </td>
   </tr>
 )
 
 const FaqItem: React.FC<FaqItemProps> = ({ question, answer }) => (
-  <div className="bg-[#2A2833] rounded-lg p-6 border border-gray-800">
-    <h3 className="text-lg font-medium text-white mb-3">{question}</h3>
-    <p className="text-gray-400">{answer}</p>
-  </div>
+  <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+    <CardContent className="p-6">
+      <h3 className="mb-2 text-base font-semibold text-foreground">{question}</h3>
+      <p className="text-sm leading-relaxed text-muted-foreground">{answer}</p>
+    </CardContent>
+  </Card>
 )

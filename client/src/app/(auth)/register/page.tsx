@@ -1,20 +1,24 @@
 "use client"
 
 import type * as React from "react"
+import { useEffect, useRef, useState } from "react"
+import Image from "next/image"
 import Link from "next/link"
-import { useState } from "react"
+import { useRouter } from "next/navigation"
 import axios from "axios"
+import { motion } from "motion/react"
+import { ArrowRight, Eye, EyeOff, FileImage, FileText, Lock, Mail, Upload, User } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
-import { useRouter } from "next/navigation"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { supabase } from "@/lib/supabaseClient"
-import { Eye, EyeOff, Upload, User, Mail, Lock, FileImage, FileText } from "lucide-react"
+import { Textarea } from "@/components/ui/textarea"
 import { useToast } from "@/components/ui/use-toast"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
+import { supabase } from "@/lib/supabaseClient"
 
 export default function RegisterPage() {
-  const [userName, setUserName] = useState<string | null>("")
+  const [userName, setUserName] = useState("")
   const [email, setEmail] = useState("")
   const [password, setPassword] = useState("")
   const [avatar, setAvatar] = useState("")
@@ -22,39 +26,65 @@ export default function RegisterPage() {
   const [bio, setBio] = useState("")
   const [name, setName] = useState("")
   const [isLoading, setIsLoading] = useState(false)
+  const [uploadingField, setUploadingField] = useState<"avatar" | "cover" | null>(null)
   const [showPassword, setShowPassword] = useState(false)
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null)
   const [coverPreview, setCoverPreview] = useState<string | null>(null)
+  const avatarInputRef = useRef<HTMLInputElement>(null)
+  const coverInputRef = useRef<HTMLInputElement>(null)
   const router = useRouter()
-  const {toast }= useToast()
+  const { toast } = useToast()
+  const reduceMotion = usePrefersReducedMotion()
+
+  useEffect(() => {
+    return () => {
+      if (avatarPreview?.startsWith("blob:")) URL.revokeObjectURL(avatarPreview)
+      if (coverPreview?.startsWith("blob:")) URL.revokeObjectURL(coverPreview)
+    }
+  }, [avatarPreview, coverPreview])
 
   const handleImageChangeAvatar = async (e: React.ChangeEvent<HTMLInputElement>) => {
     if (!e.target.files || e.target.files.length === 0) return
 
     const file = e.target.files[0]
     if (!file.type.startsWith("image/")) {
-      alert("Please upload a valid image file!")
+      toast({
+        title: "Invalid file type",
+        description: "Please upload a valid image file.",
+        variant: "destructive",
+      })
       return
     }
 
-    // Set preview
-    setAvatarPreview(URL.createObjectURL(file))
+    const previewUrl = URL.createObjectURL(file)
+    setAvatarPreview(previewUrl)
+    setUploadingField("avatar")
 
     const fileExt = file.name.split(".").pop()
     const fileName = `${Date.now()}.${fileExt}`
     const filePath = `uploads/${fileName}`
 
-    const { error } = await supabase.storage
-      .from("StudyMate")
-      .upload(filePath, file, { cacheControl: "3600", upsert: false })
+    try {
+      const { error } = await supabase.storage
+        .from("StudyMate")
+        .upload(filePath, file, { cacheControl: "3600", upsert: false })
 
-    if (error) {
-      console.error("Upload Error:", error)
-      return
+      if (error) {
+        console.error("Upload Error:", error)
+        setAvatarPreview(null)
+        toast({
+          title: "Avatar upload failed",
+          description: "Please try choosing the image again.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const { data: urlData } = supabase.storage.from("StudyMate").getPublicUrl(filePath)
+      setAvatar(urlData.publicUrl)
+    } finally {
+      setUploadingField(null)
     }
-
-    const { data: urlData } = supabase.storage.from("StudyMate").getPublicUrl(filePath)
-    setAvatar(urlData.publicUrl)
   }
 
   const handleImageChangeCoverImage = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -62,34 +92,48 @@ export default function RegisterPage() {
 
     const file = e.target.files[0]
     if (!file.type.startsWith("image/")) {
-      alert("Please upload a valid image file!")
+      toast({
+        title: "Invalid file type",
+        description: "Please upload a valid image file.",
+        variant: "destructive",
+      })
       return
     }
 
-    // Set preview 
-    setCoverPreview(URL.createObjectURL(file))
+    const previewUrl = URL.createObjectURL(file)
+    setCoverPreview(previewUrl)
+    setUploadingField("cover")
 
     const fileExt = file.name.split(".").pop()
     const fileName = `${Date.now()}.${fileExt}`
     const filePath = `uploads/${fileName}`
 
-    const { error } = await supabase.storage
-      .from("StudyMate")
-      .upload(filePath, file)
+    try {
+      const { error } = await supabase.storage.from("StudyMate").upload(filePath, file)
 
-    if (error) {
-      console.error("Upload Error:", error)
-      return
+      if (error) {
+        console.error("Upload Error:", error)
+        setCoverPreview(null)
+        toast({
+          title: "Cover upload failed",
+          description: "Please try choosing the image again.",
+          variant: "destructive",
+        })
+        return
+      }
+
+      const { data: urlData } = supabase.storage.from("StudyMate").getPublicUrl(filePath)
+      setCoverImg(urlData.publicUrl)
+    } finally {
+      setUploadingField(null)
     }
-
-    const { data: urlData } = supabase.storage.from("StudyMate").getPublicUrl(filePath)
-    setCoverImg(urlData.publicUrl)
   }
 
   const handleRegister = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isLoading || uploadingField) return
     setIsLoading(true)
-  
+
     try {
       const response = await axios.post("https://studymate-ai-server.vercel.app/auth/register", {
         userName,
@@ -100,226 +144,269 @@ export default function RegisterPage() {
         bio,
         name,
       })
-  
-      toast({
-        title: "Registered Successfully",
-        description: "User registered successfully!",
-        variant: "success",
-      })
-  
-      // Save login info
+
       localStorage.setItem("isLogin", "true")
       localStorage.setItem("userId", response.data.user._id)
       document.cookie = "isLogin=true; path=/"
-  
+
+      toast({
+        title: "Registered Successfully",
+        description: "Your StudyMate AI account is ready.",
+        variant: "success",
+      })
+
       router.push("/dashboard")
-    } catch (error: any) {
-      const errorMessage = error?.response?.data?.error || "Something went wrong!"
-  
+    } catch (error: unknown) {
+      const apiError = (error as { response?: { data?: { error?: string } } })?.response?.data?.error
+      const errorMessage = apiError || "Something went wrong!"
+
       toast({
         title: "Registration Failed",
         description: errorMessage,
         variant: "destructive",
       })
-  
+
       console.error("Registration Error:", errorMessage)
+    } finally {
+      setIsLoading(false)
     }
-  
-    setIsLoading(false)
   }
-  
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-[#1E1C26] p-4">
-      <Card className="w-full max-w-4xl bg-[#252330] border-[#323042] text-gray-200 shadow-xl">
-        <CardHeader className="text-center pb-2">
-          <CardTitle className="text-2xl font-bold text-white">Create your account</CardTitle>
-          <CardDescription className="text-gray-400">Join our community and start your journey</CardDescription>
-        </CardHeader>
+    <div className="relative flex min-h-screen flex-col bg-background text-foreground">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_70%_45%_at_50%_0%,rgba(79,70,229,0.06),transparent)]"
+      />
 
-        <CardContent>
-          <form onSubmit={handleRegister} className="space-y-6">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-              {/* Left column */}
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="name" className="text-gray-300 flex items-center">
-                    <User className="h-4 w-4 mr-2 text-gray-400" />
-                    Full Name
-                  </Label>
-                  <Input
-                    id="name"
-                    placeholder="Milan Sana"
-                    className="bg-[#1E1C26] border-[#323042] text-gray-200 focus:border-purple-500"
-                    value={name}
-                    onChange={(e) => setName(e.target.value)}
-                    required
-                  />
-                </div>
+      <header className="relative z-10 mx-auto flex w-full max-w-7xl items-center justify-between px-4 py-5 sm:px-6 lg:px-8">
+        <Link
+          href="/"
+          className="inline-flex items-center gap-2 rounded-md text-lg font-semibold tracking-tight text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+        >
+          <span className="h-2.5 w-2.5 rounded-full bg-primary" aria-hidden="true" />
+          <span>StudyMate AI</span>
+        </Link>
+        <Button asChild variant="ghost" size="sm">
+          <Link href="/login">Sign in</Link>
+        </Button>
+      </header>
 
-                <div className="space-y-2">
-                  <Label htmlFor="username" className="text-gray-300 flex items-center">
-                    <User className="h-4 w-4 mr-2 text-gray-400" />
-                    Username
-                  </Label>
-                  <Input
-                    id="username"
-                    placeholder="Milan sana"
-                    className="bg-[#1E1C26] border-[#323042] text-gray-200 focus:border-purple-500"
-                    onChange={(e) => setUserName(e.target.value)}
-                    required
-                  />
-                </div>
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-16 pt-2">
+        <motion.div
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.26, ease: [0.22, 1, 0.36, 1] }}
+          className="w-full max-w-3xl"
+        >
+          <Card className="border-border bg-card shadow-[0_8px_30px_rgba(24,24,27,0.05)]">
+            <CardHeader className="space-y-1.5 pb-2 text-center">
+              <CardTitle className="text-2xl font-bold tracking-tight text-foreground">Create your account</CardTitle>
+              <CardDescription className="text-sm text-muted-foreground">
+                Join StudyMate AI and organize your coursework, summaries, and study goals
+              </CardDescription>
+            </CardHeader>
 
-                <div className="space-y-2">
-                  <Label htmlFor="email" className="text-gray-300 flex items-center">
-                    <Mail className="h-4 w-4 mr-2 text-gray-400" />
-                    Email
-                  </Label>
-                  <Input
-                    id="email"
-                    type="email"
-                    placeholder="sana@example.com"
-                    className="bg-[#1E1C26] border-[#323042] text-gray-200 focus:border-purple-500"
-                    value={email}
-                    onChange={(e) => setEmail(e.target.value)}
-                    required
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="password" className="text-gray-300 flex items-center">
-                    <Lock className="h-4 w-4 mr-2 text-gray-400" />
-                    Password
-                  </Label>
-                  <div className="relative">
-                    <Input
-                      id="password"
-                      type={showPassword ? "text" : "password"}
-                      className="bg-[#1E1C26] border-[#323042] text-gray-200 focus:border-purple-500 pr-10"
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      required
-                    />
-                    <button
-                      type="button"
-                      className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-gray-300"
-                      onClick={() => setShowPassword(!showPassword)}
-                    >
-                      {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* Right column */}
-              <div className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="avatar" className="text-gray-300 flex items-center">
-                    <User className="h-4 w-4 mr-2 text-gray-400" />
-                    Profile Picture
-                  </Label>
-                  <div className="flex items-center gap-4">
-                    <div className="relative">
+            <CardContent className="pt-4">
+              <form onSubmit={handleRegister} className="space-y-6">
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label htmlFor="name" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Full Name
+                      </Label>
                       <Input
-                        id="avatar"
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleImageChangeAvatar}
+                        id="name"
+                        autoComplete="name"
+                        placeholder="Alex Rivera"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        required
                       />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                        onClick={() => document.getElementById("avatar")?.click()}
-                      >
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload Avatar
-                      </Button>
                     </div>
 
-                    {avatarPreview && (
-                      <div className="h-12 w-12 rounded-full overflow-hidden border border-[#323042]">
-                        <img
-                          src={avatarPreview || "/placeholder.svg"}
-                          alt="Avatar preview"
-                          className="h-full w-full object-cover"
-                        />
-                      </div>
-                    )}
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="coverImage" className="text-gray-300 flex items-center">
-                    <FileImage className="h-4 w-4 mr-2 text-gray-400" />
-                    Cover Image
-                  </Label>
-                  <div className="flex items-center gap-4">
-                    <div className="relative">
+                    <div className="space-y-2">
+                      <Label htmlFor="username" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Username
+                      </Label>
                       <Input
-                        id="coverImage"
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={handleImageChangeCoverImage}
+                        id="username"
+                        autoComplete="username"
+                        placeholder="alexrivera"
+                        value={userName}
+                        onChange={(e) => setUserName(e.target.value)}
+                        required
                       />
-                      <Button
-                        type="button"
-                        variant="outline"
-                        className="bg-[#1E1C26] border-[#323042] text-gray-300 hover:bg-[#2A2838]"
-                        onClick={() => document.getElementById("coverImage")?.click()}
-                      >
-                        <Upload className="h-4 w-4 mr-2" />
-                        Upload Cover
-                      </Button>
                     </div>
 
-                    {coverPreview && (
-                      <div className="h-12 w-24 rounded overflow-hidden border border-[#323042]">
-                        <img
-                          src={coverPreview || "/placeholder.svg"}
-                          alt="Cover preview"
-                          className="h-full w-full object-cover"
+                    <div className="space-y-2">
+                      <Label htmlFor="email" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <Mail className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Email
+                      </Label>
+                      <Input
+                        id="email"
+                        type="email"
+                        autoComplete="email"
+                        placeholder="alex@university.edu"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                      />
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="password" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <Lock className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Password
+                      </Label>
+                      <div className="relative">
+                        <Input
+                          id="password"
+                          type={showPassword ? "text" : "password"}
+                          autoComplete="new-password"
+                          placeholder="Create a strong password"
+                          className="pr-10"
+                          value={password}
+                          onChange={(e) => setPassword(e.target.value)}
+                          required
                         />
+                        <button
+                          type="button"
+                          aria-label={showPassword ? "Hide password" : "Show password"}
+                          aria-pressed={showPassword}
+                          onClick={() => setShowPassword((prev) => !prev)}
+                          className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring motion-reduce:transition-none"
+                        >
+                          {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
                       </div>
-                    )}
+                    </div>
+                  </div>
+
+                  <div className="space-y-4">
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <User className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Profile Picture
+                      </Label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <input
+                          ref={avatarInputRef}
+                          id="avatar"
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={handleImageChangeAvatar}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={uploadingField === "avatar"}
+                          onClick={() => avatarInputRef.current?.click()}
+                        >
+                          <Upload className="mr-2 h-4 w-4" />
+                          {uploadingField === "avatar" ? "Uploading..." : "Upload Avatar"}
+                        </Button>
+
+                        {avatarPreview && (
+                          <div className="relative h-12 w-12 overflow-hidden rounded-full border border-border bg-secondary">
+                            <Image
+                              src={avatarPreview}
+                              alt="Avatar preview"
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <FileImage className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Cover Image
+                      </Label>
+                      <div className="flex flex-wrap items-center gap-3">
+                        <input
+                          ref={coverInputRef}
+                          id="coverImage"
+                          type="file"
+                          accept="image/*"
+                          className="sr-only"
+                          onChange={handleImageChangeCoverImage}
+                        />
+                        <Button
+                          type="button"
+                          variant="outline"
+                          disabled={uploadingField === "cover"}
+                          onClick={() => coverInputRef.current?.click()}
+                        >
+                          <Upload className="mr-2 h-4 w-4" />
+                          {uploadingField === "cover" ? "Uploading..." : "Upload Cover"}
+                        </Button>
+
+                        {coverPreview && (
+                          <div className="relative h-12 w-24 overflow-hidden rounded-lg border border-border bg-secondary">
+                            <Image
+                              src={coverPreview}
+                              alt="Cover preview"
+                              fill
+                              unoptimized
+                              className="object-cover"
+                            />
+                          </div>
+                        )}
+                      </div>
+                    </div>
+
+                    <div className="space-y-2">
+                      <Label htmlFor="bio" className="flex items-center gap-2 text-sm font-medium text-foreground">
+                        <FileText className="h-4 w-4 text-muted-foreground" aria-hidden="true" />
+                        Bio
+                      </Label>
+                      <Textarea
+                        id="bio"
+                        rows={4}
+                        placeholder="Share what you're studying or researching..."
+                        value={bio}
+                        onChange={(e) => setBio(e.target.value)}
+                      />
+                    </div>
                   </div>
                 </div>
 
-                <div className="space-y-2">
-                  <Label htmlFor="bio" className="text-gray-300 flex items-center">
-                    <FileText className="h-4 w-4 mr-2 text-gray-400" />
-                    Bio
-                  </Label>
-                  <textarea
-                    id="bio"
-                    rows={4}
-                    placeholder="Tell us about yourself... Ex Tech Enthusiast | Working at HX Central"
-                    className="w-full bg-[#1E1C26] border border-[#323042] text-gray-200 rounded-md p-2 focus:border-purple-500 focus:ring-0 focus:outline-none"
-                    value={bio}
-                    onChange={(e) => setBio(e.target.value)}
-                  />
-                </div>
-              </div>
-            </div>
+                <Button
+                  type="submit"
+                  size="lg"
+                  className="group w-full font-semibold"
+                  disabled={isLoading || uploadingField !== null}
+                >
+                  {isLoading ? "Creating Account..." : "Create Account"}
+                  {!isLoading && (
+                    <ArrowRight className="ml-1.5 h-4 w-4 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                  )}
+                </Button>
+              </form>
+            </CardContent>
 
-            <Button type="submit" className="w-full bg-purple-600 hover:bg-purple-700 text-white" disabled={isLoading}>
-              {isLoading ? "Creating Account..." : "Create Account"}
-            </Button>
-          </form>
-        </CardContent>
-
-        <CardFooter className="flex justify-center border-t border-[#323042] pt-4">
-          <p className="text-sm text-gray-400">
-            Already have an account?{" "}
-            <Link href="/login" className="text-purple-400 hover:text-purple-300 hover:underline">
-              Sign in
-            </Link>
-          </p>
-        </CardFooter>
-      </Card>
+            <CardFooter className="flex justify-center border-t border-border pt-5">
+              <p className="text-sm text-muted-foreground">
+                Already have an account?{" "}
+                <Link
+                  href="/login"
+                  className="font-medium text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                >
+                  Sign in
+                </Link>
+              </p>
+            </CardFooter>
+          </Card>
+        </motion.div>
+      </main>
     </div>
   )
 }

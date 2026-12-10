@@ -2,252 +2,277 @@
 
 import { useCallback, useEffect, useState } from "react"
 import Image from "next/image"
+import Link from "next/link"
 import { useRouter } from "next/navigation"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import axios from "axios"
+import {
+  CheckSquare,
+  Edit,
+  FileText,
+  Grid3X3,
+  LayoutDashboard,
+  List,
+  LogOut,
+  Map,
+  MessageSquare,
+} from "lucide-react"
+import { AppHeader } from "@/components/layout/app-header"
+import { Badge } from "@/components/ui/badge"
+import BlogCard from "@/components/ui/blog-card"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { MessageSquare, Map, CheckSquare, FileText, Edit, Grid3X3, List, LogOut, LogOutIcon, SquareDashedBottom, SquareDashedBottomCode, BookDashedIcon } from "lucide-react"
-import BlogCard from "@/components/ui/blog-card"
-import axios from "axios"
+import EditProfileModal, { type UserType } from "@/components/ui/edit-profile-model"
+import { Skeleton } from "@/components/ui/skeleton"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
 import UserAvatar from "@/components/ui/useAvatar"
-import EditProfileModal from "@/components/ui/edit-profile-model"
 
-
-interface Blog {
-  _id?: string
-  id?: string
-  title: string
-  content: string
-  image: string
-  authorName: string
-  authorAvatar: string
-  dateOfPost: string
-  category: string
-  likes: any[]
-  comments: any[]
-  readTime: string
-  authorId: string
+function formatCount(value: number): string {
+  if (value >= 1000) return `${(value / 1000).toFixed(1)}K`
+  return String(value)
 }
-
-interface User {
-  id: string;
-  name: string;
-}
-
-interface UserType {
-  _id?: string;
-  name?: string;
-  userName?: string;
-  bio?: string;
-  avatar?: string;
-  coverImage?: string;
-  joinDate?: string;
-  userBlogs?: Blog[];
-  followers?: User[];
-  following?: User[];
-  likes?: string[];
-}
-
 
 export default function ProfilePage() {
   const router = useRouter()
   const [viewMode, setViewMode] = useState<"grid" | "list">("grid")
-  const [userId, setUserId] = useState<string | null>("");
-  const [user, setUser] = useState<UserType | null>(null);
+  const [userId, setUserId] = useState<string | null>("")
+  const [user, setUser] = useState<UserType | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
   const [isEditModalOpen, setIsEditModalOpen] = useState(false)
-  const [likes, setLikes] = useState(0);
+  const [likes, setLikes] = useState(0)
 
   useEffect(() => {
-    const storedUserId = localStorage.getItem("userId");
-    setUserId(storedUserId);
-  }, []);
+    const storedUserId = localStorage.getItem("userId")
+    setUserId(storedUserId)
+    if (!storedUserId) {
+      setIsLoading(false)
+    }
+  }, [])
+
+  const fetchUser = useCallback(async () => {
+    if (!userId) return
+    try {
+      setIsLoading(true)
+      const response = await axios.get(`https://studymate-ai-server.vercel.app/${userId}/getUser`)
+      const fetchedUser = response.data?.user as UserType | undefined
+      if (fetchedUser) {
+        setUser(fetchedUser)
+        const totalLikes = Array.isArray(fetchedUser.likes)
+          ? fetchedUser.likes.reduce((total: number, like) => total + (Array.isArray(like) ? like.length : 1), 0)
+          : 0
+        setLikes(totalLikes)
+      }
+    } catch (error) {
+      console.error("Error fetching profile:", error)
+    } finally {
+      setIsLoading(false)
+    }
+  }, [userId])
+
+  useEffect(() => {
+    if (userId) {
+      fetchUser()
+    }
+  }, [userId, fetchUser])
 
   const handleProfileUpdate = (updatedUser: UserType) => {
     setUser(updatedUser)
     fetchUser()
   }
 
+  const handleLogout = () => {
+    localStorage.removeItem("isLogin")
+    localStorage.removeItem("userId")
+    document.cookie = "isLogin=; path=/; max-age=0"
+    router.push("/")
+  }
 
+  if (isLoading) {
+    return (
+      <div className="min-h-screen bg-background text-foreground">
+        <AppHeader />
+        <Skeleton className="h-56 w-full rounded-none" />
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="-mt-16 mb-8 flex flex-col gap-5 md:flex-row md:items-end">
+            <Skeleton className="h-32 w-32 rounded-full border-4 border-background" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-8 w-56" />
+              <Skeleton className="h-4 w-40" />
+              <Skeleton className="h-12 w-full max-w-xl" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
+            <Skeleton className="h-64 rounded-xl" />
+            <Skeleton className="h-64 rounded-xl" />
+            <Skeleton className="h-64 rounded-xl" />
+          </div>
+        </div>
+      </div>
+    )
+  }
 
-  const fetchUser = useCallback(async () => {
-    if (!userId) return;
-    try {
-      const response = await axios.get(
-        `https://studymate-ai-server.vercel.app/${userId}/getUser`
-      );
-      setUser(response.data.user);
-      console.log(response.data.user);
-      const totalLikes = response.data.user.likes.reduce((total: number, like: any) => {
-        return total + (Array.isArray(like) ? like.length : 1);
-      }, 0);
-
-      setLikes(totalLikes);
-      console.log("TotalLikes ", totalLikes);
-    } catch (error) {
-      console.error("Error fetching chats:", error);
-    }
-  }, [userId]);
-
-  useEffect(() => {
-    if (userId) {
-      fetchUser();
-    }
-  }, [userId, fetchUser]);
+  const postCount = user?.userBlogs?.length || 0
+  const followerCount = user?.followers?.length || 0
+  const followingCount = user?.following?.length || 0
 
   return (
-    <div className="min-h-screen bg-[#1E1C26] text-gray-200">
-      <div className="relative h-64 w-full">
-        <Image src={user?.coverImage || "/placeholder.svg"} alt="Cover" fill className="object-cover" />
-        <div className="absolute inset-0 bg-gradient-to-b from-transparent to-[#1E1C26]"></div>
+    <div className="min-h-screen bg-background text-foreground">
+      <AppHeader
+        userName={user?.userName}
+        userAvatar={user?.avatar}
+        isPro={user?.isPro}
+        onLogout={handleLogout}
+      />
+
+      {/* Profile Banner */}
+      <div className="relative h-52 w-full overflow-hidden border-b border-border bg-gradient-to-br from-brand-indigo-subtle via-secondary to-brand-teal-subtle sm:h-64">
+        {user?.coverImage && (
+          <Image src={user.coverImage} alt="Profile cover" fill unoptimized className="object-cover" />
+        )}
+        <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-background/85" />
       </div>
 
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 -mt-20 relative z-10">
-        <div className="flex flex-col md:flex-row items-start md:items-end gap-6 mb-8">
-          <UserAvatar user={user || {}} size="xl" />
-          <div className="flex-grow">
-            <h1 className="text-3xl font-bold text-white mb-1">{user?.name}</h1>
-            <p className="text-gray-400 mb-2">
-              @{user?.userName} · {user?.joinDate}
+      <main className="relative z-10 mx-auto -mt-16 max-w-7xl px-4 pb-16 sm:px-6 lg:px-8">
+        {/* Identity Header */}
+        <div className="mb-8 flex flex-col items-start gap-6 md:flex-row md:items-end">
+          <UserAvatar
+            user={user || {}}
+            size="xl"
+            className="border-4 border-background shadow-[0_6px_20px_rgba(24,24,27,0.08)]"
+          />
+
+          <div className="min-w-0 flex-1">
+            <h1 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
+              {user?.name || user?.userName || "Profile"}
+            </h1>
+            <p className="mt-1 text-sm text-muted-foreground">
+              @{user?.userName || "user"} {user?.joinDate ? `· ${user.joinDate}` : ""}
             </p>
-            <p className="text-gray-300 max-w-2xl mb-4">{user?.bio}</p>
+            {user?.bio && <p className="mt-3 max-w-2xl text-sm leading-relaxed text-ink-body sm:text-base">{user.bio}</p>}
 
-            <div className="flex flex-wrap gap-6 text-sm">
+            <div className="mt-4 flex flex-wrap gap-6 text-sm">
               <div>
-                {user?.userBlogs && user.userBlogs.length > 0 && (
-                  <span className="text-white font-bold">{user.userBlogs.length}</span>
-                )}
-                <span className="text-gray-400 ml-1">Posts</span>
+                <span className="font-bold text-foreground">{formatCount(postCount)}</span>
+                <span className="ml-1.5 text-muted-foreground">Posts</span>
               </div>
               <div>
-                <span className="text-white font-bold">{user?.followers && user?.followers.length > 1000 ? (user.followers.length / 1000).toFixed(1) + 'K' : user?.followers?.length}</span>
-                <span className="text-gray-400 ml-1">Followers</span>
+                <span className="font-bold text-foreground">{formatCount(followerCount)}</span>
+                <span className="ml-1.5 text-muted-foreground">Followers</span>
               </div>
               <div>
-                <span className="text-white font-bold">{user?.following?.length || 0}</span>
-                <span className="text-gray-400 ml-1">Following</span>
+                <span className="font-bold text-foreground">{formatCount(followingCount)}</span>
+                <span className="ml-1.5 text-muted-foreground">Following</span>
               </div>
               <div>
-                <span className="text-white font-bold">
-                  {likes && likes > 1000
-                    ? (likes / 1000).toFixed(1) + 'K'
-                    : likes || 0}
-                </span>
-
-                <span className="text-gray-400 ml-1">Likes</span>
+                <span className="font-bold text-foreground">{formatCount(likes)}</span>
+                <span className="ml-1.5 text-muted-foreground">Likes</span>
               </div>
             </div>
           </div>
 
-          <div className="flex gap-3 mt-4 md:mt-0">
-            <Button variant="outline" className="border-[#323042] bg-[#252330] hover:bg-[#2A2838] hover:text-white cursor-pointer" onClick={() => setIsEditModalOpen(true)}>
-              <Edit className="h-4 w-4 mr-2" />
+          <div className="flex flex-wrap gap-2.5">
+            <Button type="button" variant="outline" onClick={() => setIsEditModalOpen(true)}>
+              <Edit className="mr-2 h-4 w-4" />
               Edit Profile
             </Button>
-            <Button variant="outline" className="border-[#323042] bg-[#252330] hover:bg-[#2A2838] hover:text-white cursor-pointer" onClick={() => router.push("/dashboard")}>
-              <BookDashedIcon className="h-4 w-4 mr-2" />
-              Dashboard
+            <Button asChild variant="outline">
+              <Link href="/dashboard">
+                <LayoutDashboard className="mr-2 h-4 w-4" />
+                Dashboard
+              </Link>
             </Button>
-            <Button variant="outline" className="border-[#323042] bg-[#252330] hover:bg-[#2A2838] hover:text-white cursor-pointer hover:bg-red-500" onClick={() => {
-                localStorage.removeItem("isLogin")
-                router.push("/");
-              }}>
-              <LogOutIcon className="h-4 w-4 mr-2" />
-              LogOut
+            <Button
+              type="button"
+              variant="outline"
+              onClick={handleLogout}
+              className="border-destructive-border bg-destructive-subtle/60 text-destructive hover:bg-destructive-subtle hover:text-destructive"
+            >
+              <LogOut className="mr-2 h-4 w-4" />
+              Log out
             </Button>
           </div>
         </div>
 
-        <div className="mb-8">
-          <Card className="bg-[#252330] border-[#323042]">
-            <CardContent className="p-6">
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <Button
-                  variant="outline"
-                  className="border-[#323042] bg-[#2A2838] hover:bg-[#323042] justify-start h-auto py-4"
-                  onClick={() => router.push("/chat")}
-                >
-                  <div className="flex flex-col items-center md:flex-row md:items-start text-left">
-                    <MessageSquare className="h-5 w-5 mb-2 md:mb-0 md:mr-3 text-white" />
-                    <div className="cursor-pointer">
-                      <p className="font-medium text-white">Previous Chats</p>
-                      <p className="text-xs text-gray-400 mt-1">View your chat history</p>
+        {/* Workspace Quick Links */}
+        <Card className="mb-8 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+          <CardContent className="p-5 sm:p-6">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {[
+                {
+                  href: "/chat",
+                  title: "Previous Chats",
+                  subtitle: "View your AI history",
+                  icon: MessageSquare,
+                  tone: "border-brand-indigo-border bg-brand-indigo-subtle text-primary",
+                },
+                {
+                  href: "/mindmap",
+                  title: "Mind Maps",
+                  subtitle: "Open visual study maps",
+                  icon: Map,
+                  tone: "border-brand-teal-border bg-brand-teal-subtle text-brand-teal",
+                },
+                {
+                  href: "/todos",
+                  title: "Todo Lists",
+                  subtitle: "Manage study tasks",
+                  icon: CheckSquare,
+                  tone: "border-brand-teal-border bg-brand-teal-subtle text-brand-teal",
+                },
+                {
+                  href: "/blog",
+                  title: "My Blogs",
+                  subtitle: "Manage published articles",
+                  icon: FileText,
+                  tone: "border-brand-indigo-border bg-brand-indigo-subtle text-primary",
+                },
+              ].map((shortcut) => {
+                const Icon = shortcut.icon
+                return (
+                  <Link
+                    key={shortcut.href}
+                    href={shortcut.href}
+                    className="group flex items-center gap-3.5 rounded-xl border border-border bg-secondary/40 p-4 transition-[border-color,background-color,box-shadow,transform] duration-150 hover:border-primary/35 hover:bg-card hover:shadow-xs motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  >
+                    <div className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${shortcut.tone}`}>
+                      <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
-                  </div>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  className="border-[#323042] bg-[#2A2838] hover:bg-[#323042] justify-start h-auto py-4"
-                  onClick={() => router.push("/mindmap")}
-                >
-                  <div className="flex flex-col items-center md:flex-row md:items-start text-left">
-                    <Map className="h-5 w-5 mb-2 md:mb-0 md:mr-3 text-white" />
-                    <div className="cursor-pointer">
-                      <p className="font-medium text-white">Mindmaps</p>
-                      <p className="text-xs text-gray-400 mt-1">Explore your mindmaps</p>
+                    <div className="min-w-0">
+                      <p className="font-semibold text-foreground">{shortcut.title}</p>
+                      <p className="truncate text-xs text-muted-foreground">{shortcut.subtitle}</p>
                     </div>
-                  </div>
-                </Button>
+                  </Link>
+                )
+              })}
+            </div>
+          </CardContent>
+        </Card>
 
-                <Button
-                  variant="outline"
-                  className="border-[#323042] bg-[#2A2838] hover:bg-[#323042] justify-start h-auto py-4"
-                  onClick={() => router.push("/todos")}
-                >
-                  <div className="flex flex-col items-center md:flex-row md:items-start text-left">
-                    <CheckSquare className="h-5 w-5 mb-2 md:mb-0 md:mr-3 text-white" />
-                    <div className="cursor-pointer">
-                      <p className="font-medium text-white">Todo Lists</p>
-                      <p className="text-xs text-gray-400 mt-1">Manage your tasks</p>
-                    </div>
-                  </div>
-                </Button>
-
-                <Button
-                  variant="outline"
-                  className="border-[#323042] bg-[#2A2838] hover:bg-[#323042] justify-start h-auto py-4"
-                  onClick={() => router.push("/blog")}
-                >
-                  <div className="flex flex-col items-center md:flex-row md:items-start text-left">
-                    <FileText className="h-5 w-5 mb-2 md:mb-0 md:mr-3 text-white" />
-                    <div className="cursor-pointer">
-                      <p className="font-medium text-white">My Blogs</p>
-                      <p className="text-xs text-gray-400 mt-1">Access your Blogs</p>
-                    </div>
-                  </div>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <Tabs defaultValue="posts" className="mb-12 ">
-          <div className="flex justify-between items-center mb-6">
-            <TabsList className="bg-[#252330] border border-[#323042]">
-              <TabsTrigger value="posts" className="data-[state=active]:bg-[#323042] text-white ">
-                Posts
-              </TabsTrigger>
-              <TabsTrigger value="liked" className="data-[state=active]:bg-[#323042] text-white ">
-                Liked
-              </TabsTrigger>
-              <TabsTrigger value="Saved Posts" className="data-[state=active]:bg-[#323042] text-white">
-                Saved Posts
-              </TabsTrigger>
+        {/* Content Tabs */}
+        <Tabs defaultValue="posts">
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
+            <TabsList className="bg-secondary p-1">
+              <TabsTrigger value="posts">Posts</TabsTrigger>
+              <TabsTrigger value="liked">Liked</TabsTrigger>
+              <TabsTrigger value="Saved Posts">Saved Posts</TabsTrigger>
             </TabsList>
 
-            <div className="flex gap-2">
+            <div className="flex gap-1.5">
               <Button
-                variant="outline"
-                size="sm"
-                className={`border-[#323042] ${viewMode === "grid" ? "bg-[#323042]" : "bg-[#252330]"}`}
+                type="button"
+                variant={viewMode === "grid" ? "default" : "outline"}
+                size="icon"
+                aria-label="Grid view"
+                aria-pressed={viewMode === "grid"}
                 onClick={() => setViewMode("grid")}
               >
                 <Grid3X3 className="h-4 w-4" />
               </Button>
               <Button
-                variant="outline"
-                size="sm"
-                className={`border-[#323042] ${viewMode === "list" ? "bg-[#323042]" : "bg-[#252330]"}`}
+                type="button"
+                variant={viewMode === "list" ? "default" : "outline"}
+                size="icon"
+                aria-label="List view"
+                aria-pressed={viewMode === "list"}
                 onClick={() => setViewMode("list")}
               >
                 <List className="h-4 w-4" />
@@ -258,89 +283,101 @@ export default function ProfilePage() {
           <TabsContent value="posts">
             {user?.userBlogs && user.userBlogs.length > 0 ? (
               viewMode === "grid" ? (
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                  {user.userBlogs.map((blog) => (
-                    <BlogCard key={blog._id} blog={blog} />
+                <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
+                  {user.userBlogs.map((blog, idx) => (
+                    <BlogCard key={blog._id || blog.id || idx} blog={blog} />
                   ))}
                 </div>
               ) : (
                 <div className="space-y-4">
-                  {user.userBlogs.map((blog) => (
-                    <Card
-                      key={blog.id}
-                      className="bg-[#252330] border-[#323042] hover:border-purple-500/50 transition-colors cursor-pointer"
-                      onClick={() => router.push(`/blog/${blog.id}`)}
-                    >
-                      <CardContent className="p-4">
-                        <div className="flex gap-4">
-                          <div className="relative h-24 w-24 flex-shrink-0 rounded-md overflow-hidden">
-                            <Image
-                              src={blog.image || "/placeholder.svg"}
-                              alt={blog.title}
-                              fill
-                              className="object-cover"
-                            />
-                          </div>
-                          <div className="flex-grow">
-                            <div className="flex items-center gap-2 mb-1">
-                              <span className="bg-purple-500/20 text-purple-300 text-xs px-2 py-0.5 rounded-full">
-                                {blog.category}
-                              </span>
-                              <span className="text-gray-400 text-xs">{blog.dateOfPost}</span>
+                  {user.userBlogs.map((blog, idx) => {
+                    const postId = blog._id || blog.id || ""
+                    return (
+                      <Link
+                        key={postId || idx}
+                        href={`/blog/${postId}`}
+                        className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+                      >
+                        <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-reduce:transition-none">
+                          <CardContent className="p-4 sm:p-5">
+                            <div className="flex flex-col gap-4 sm:flex-row">
+                              <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg border border-border bg-secondary/45 sm:h-24 sm:w-28">
+                                {blog.image ? (
+                                  <Image src={blog.image} alt={blog.title} fill unoptimized className="object-cover" />
+                                ) : (
+                                  <div className="flex h-full w-full items-center justify-center bg-brand-indigo-subtle/60">
+                                    <FileText className="h-6 w-6 text-primary/50" aria-hidden="true" />
+                                  </div>
+                                )}
+                              </div>
+                              <div className="min-w-0 flex-1">
+                                <div className="mb-1.5 flex flex-wrap items-center gap-2">
+                                  <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                                    {blog.category}
+                                  </Badge>
+                                  <span className="text-xs text-muted-foreground">{blog.dateOfPost}</span>
+                                </div>
+                                <h2 className="mb-1 truncate text-lg font-semibold text-foreground transition-colors group-hover:text-primary motion-reduce:transition-none">
+                                  {blog.title}
+                                </h2>
+                                <p className="line-clamp-2 text-sm text-muted-foreground">{blog.content}</p>
+                              </div>
                             </div>
-                            <h3 className="text-lg font-semibold text-white mb-1">{blog.title}</h3>
-                            <p className="text-gray-400 text-sm line-clamp-2">{blog.content}</p>
-                          </div>
-                        </div>
-                      </CardContent>
-                    </Card>
-                  ))}
+                          </CardContent>
+                        </Card>
+                      </Link>
+                    )
+                  })}
                 </div>
               )
             ) : (
-              <div className="text-center py-12">
-                <FileText className="h-12 w-12 mx-auto text-gray-500 mb-4" />
-                <h3 className="text-xl font-medium text-white mb-2">No Posts yet</h3>
-                <p className="text-gray-400 mb-6">Start writing blogs or post to see them here</p>
-                <Button
-                  className="bg-purple-600 hover:bg-purple-700 text-white"
-                  onClick={() => router.push("/blog/create")}
-                >
-                  Create New Post
-                </Button>
-              </div>
+              <Card className="border-dashed border-border bg-card py-0">
+                <CardContent className="px-6 py-12 text-center">
+                  <FileText className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />
+                  <h2 className="mb-1 text-lg font-semibold text-foreground">No posts yet</h2>
+                  <p className="mb-6 text-sm text-muted-foreground">Write your first study blog post to share here.</p>
+                  <Button asChild>
+                    <Link href="/blog/create">Create New Post</Link>
+                  </Button>
+                </CardContent>
+              </Card>
             )}
           </TabsContent>
 
           <TabsContent value="liked">
-            <div className="text-center py-12">
-              <MessageSquare className="h-12 w-12 mx-auto text-gray-500 mb-4" />
-              <h3 className="text-xl font-medium text-white mb-2">No liked posts yet</h3>
-              <p className="text-gray-400 mb-6">Like posts to save them here for quick access</p>
-              <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={() => router.push("/blog")}>
-                Browse Posts
-              </Button>
-            </div>
+            <Card className="border-dashed border-border bg-card py-0">
+              <CardContent className="px-6 py-12 text-center">
+                <MessageSquare className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />
+                <h2 className="mb-1 text-lg font-semibold text-foreground">No liked posts yet</h2>
+                <p className="mb-6 text-sm text-muted-foreground">Like community articles to access them quickly.</p>
+                <Button asChild>
+                  <Link href="/explore">Browse Explore</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
 
           <TabsContent value="Saved Posts">
-            <div className="text-center py-12">
-              <MessageSquare className="h-12 w-12 mx-auto text-gray-500 mb-4" />
-              <h3 className="text-xl font-medium text-white mb-2">No Saved Posts yet</h3>
-              <p className="text-gray-400 mb-6">Please Save the Posts to See</p>
-              <Button className="bg-purple-600 hover:bg-purple-700 text-white" onClick={() => router.push("/blog")}>
-                Browse Posts
-              </Button>
-            </div>
+            <Card className="border-dashed border-border bg-card py-0">
+              <CardContent className="px-6 py-12 text-center">
+                <MessageSquare className="mx-auto mb-3 h-10 w-10 text-muted-foreground" aria-hidden="true" />
+                <h2 className="mb-1 text-lg font-semibold text-foreground">No saved posts yet</h2>
+                <p className="mb-6 text-sm text-muted-foreground">Bookmark articles while reading to organize your shelf.</p>
+                <Button asChild>
+                  <Link href="/explore">Browse Explore</Link>
+                </Button>
+              </CardContent>
+            </Card>
           </TabsContent>
         </Tabs>
+
         <EditProfileModal
           isOpen={isEditModalOpen}
           onClose={() => setIsEditModalOpen(false)}
           userData={user || {}}
           onProfileUpdate={handleProfileUpdate}
         />
-      </div>
+      </main>
     </div>
   )
 }

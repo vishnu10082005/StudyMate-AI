@@ -1,36 +1,60 @@
 import dagre from "dagre";
 
-const nodeWidth = 180;
-const nodeHeight = 50;
+const nodeWidth = 204;
+const nodeHeight = 56;
 
 const getLayoutedElements = (nodes, edges, direction = "TB") => {
+  const safeNodes = Array.isArray(nodes) ? nodes : [];
+  const safeEdges = Array.isArray(edges) ? edges : [];
+  if (safeNodes.length === 0) {
+    return { nodes: [], edges: safeEdges };
+  }
+
   const dagreGraph = new dagre.graphlib.Graph();
   dagreGraph.setDefaultEdgeLabel(() => ({}));
 
-  dagreGraph.setGraph({ rankdir: direction });
+  dagreGraph.setGraph({ rankdir: direction, nodesep: 36, ranksep: 56 });
 
-  nodes.forEach((node) => {
+  const nodeIds = new Set();
+  safeNodes.forEach((node) => {
+    nodeIds.add(node.id);
     dagreGraph.setNode(node.id, { width: nodeWidth, height: nodeHeight });
   });
 
-  edges.forEach((edge) => {
+  const validEdges = safeEdges.filter((edge) => nodeIds.has(edge.source) && nodeIds.has(edge.target));
+  validEdges.forEach((edge) => {
     dagreGraph.setEdge(edge.source, edge.target);
   });
 
   dagre.layout(dagreGraph);
 
-  const layoutedNodes = nodes.map((node) => {
+  const isHorizontal = direction === "LR" || direction === "RL";
+
+  const layoutedNodes = safeNodes.map((node) => {
     const nodeWithPosition = dagreGraph.node(node.id);
     return {
       ...node,
+      targetPosition: isHorizontal ? "left" : "top",
+      sourcePosition: isHorizontal ? "right" : "bottom",
+      style: {
+        border: "1px solid #E6E2DA",
+        borderRadius: "10px",
+        background: "#FFFFFF",
+        color: "#18181B",
+        fontSize: "13px",
+        fontWeight: 500,
+        padding: "10px 14px",
+        boxShadow: "0 2px 6px rgba(24, 24, 27, 0.05)",
+        ...(node.style || {}),
+      },
       position: {
         x: nodeWithPosition.x - nodeWidth / 2,
-        y: nodeWithPosition.y - nodeHeight / 2
-      }
+        y: nodeWithPosition.y - nodeHeight / 2,
+      },
     };
   });
 
-  return { nodes: layoutedNodes, edges };
+  return { nodes: layoutedNodes, edges: validEdges };
 };
 
 export default getLayoutedElements;

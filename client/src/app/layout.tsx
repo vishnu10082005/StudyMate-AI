@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { ToastProvider } from "@/components/ui/use-toast";
+import { MotionPreferencesProvider } from "@/components/providers/motion-provider";
 
 export const metadata: Metadata = {
   title: "Study Mate AI",
@@ -14,7 +15,11 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" cz-shortcut-listen="true">
-      <body className="antialiased"> <ToastProvider>{children}</ToastProvider></body>
+      <body className="font-sans antialiased">
+        <ToastProvider>
+          <MotionPreferencesProvider>{children}</MotionPreferencesProvider>
+        </ToastProvider>
+      </body>
     </html>
   );
 }

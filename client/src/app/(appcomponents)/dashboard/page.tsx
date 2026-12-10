@@ -1,31 +1,45 @@
 "use client"
 
 import type React from "react"
-
-import { useState, useEffect } from "react"
-import { useRouter } from "next/navigation"
+import { useEffect, useState } from "react"
 import Link from "next/link"
-import Image from "next/image"
-import { motion } from "framer-motion"
+import { useRouter } from "next/navigation"
 import { formatDistanceToNow } from "date-fns"
+import { motion } from "motion/react"
 import {
-  MessageSquare,
-  Network,
-  CheckSquare,
   BookOpen,
-  LogOut,
-  Crown,
-  Sparkles,
+  Calendar,
+  CheckSquare,
   ChevronRight,
   Clock,
-  Calendar,
+  Crown,
+  MessageSquare,
+  Network,
+  Sparkles,
 } from "lucide-react"
+import { AppHeader } from "@/components/layout/app-header"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
+import { Skeleton } from "@/components/ui/skeleton"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
+
+interface QuickItem {
+  _id?: string
+  id?: string
+  title?: string
+  createdAt?: string
+}
+
+function formatSafeDistance(value?: string): string {
+  if (!value) return ""
+  const parsed = new Date(value)
+  if (Number.isNaN(parsed.getTime())) return ""
+  return formatDistanceToNow(parsed, { addSuffix: true })
+}
 
 export default function DashboardPage() {
   const router = useRouter()
+  const reduceMotion = usePrefersReducedMotion()
   const [isLoggedIn, setIsLoggedIn] = useState(false)
   const [userName, setUserName] = useState("")
   const [userAvatar, setUserAvatar] = useState("")
@@ -34,13 +48,12 @@ export default function DashboardPage() {
   const [monthlymindMaps, setMonthlyMindMaps] = useState(0)
   const [monthlyBlogs, setMonthlyBlogs] = useState(0)
   const [loading, setLoading] = useState(true)
-  const [blogs, setBlogs] = useState([])
-  const [mindMaps, setMindMaps] = useState([])
-  const [chats, setChats] = useState([])
-  const [todos, setTodos] = useState([])
+  const [, setBlogs] = useState<QuickItem[]>([])
+  const [mindMaps, setMindMaps] = useState<QuickItem[]>([])
+  const [chats, setChats] = useState<QuickItem[]>([])
+  const [todos, setTodos] = useState<QuickItem[]>([])
 
   useEffect(() => {
-    // Check if user is logged in
     const loginStatus = localStorage.getItem("isLogin") === "true"
     setIsLoggedIn(loginStatus)
 
@@ -49,7 +62,6 @@ export default function DashboardPage() {
       return
     }
 
-    // Get user data
     const fetchUserData = async () => {
       try {
         const userId = localStorage.getItem("userId")
@@ -61,16 +73,16 @@ export default function DashboardPage() {
         const data = await response.json()
 
         if (data.user) {
-          setUserName( data.user.userName || "User")
-          setUserAvatar(data.user.avatar || "/placeholder.svg?height=200&width=200")
-          setIsPro(data.user.isPro || false)
+          setUserName(data.user.userName || "User")
+          setUserAvatar(data.user.avatar || "")
+          setIsPro(Boolean(data.user.isPro))
           setSmartSummaries(data.user.smartSummaries || 0)
           setMonthlyMindMaps(data.user.monthlymindMaps || 0)
           setMonthlyBlogs(data.user.monthlyBlogs || 0)
-          setBlogs(data.user.userBlogs)
-          setMindMaps(data.user.userMindMaps)
-          setChats(data.user.userChats)
-          setTodos(data.user.userTodos)
+          setBlogs(Array.isArray(data.user.userBlogs) ? data.user.userBlogs : [])
+          setMindMaps(Array.isArray(data.user.userMindMaps) ? data.user.userMindMaps : [])
+          setChats(Array.isArray(data.user.userChats) ? data.user.userChats : [])
+          setTodos(Array.isArray(data.user.userTodos) ? data.user.userTodos : [])
         }
       } catch (error) {
         console.error("Error fetching user data:", error)
@@ -82,181 +94,178 @@ export default function DashboardPage() {
     fetchUserData()
   }, [router])
 
+  const handleLogout = () => {
+    localStorage.removeItem("isLogin")
+    localStorage.removeItem("userId")
+    document.cookie = "isLogin=; path=/; max-age=0"
+    router.push("/login")
+  }
+
   if (!isLoggedIn || loading) {
     return (
-      <div className="min-h-screen bg-[#1E1C26] flex items-center justify-center">
-        <div className="text-center">
-          <div className="w-16 h-16 border-4 border-t-purple-500 border-r-transparent border-b-transparent border-l-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-gray-400">Loading your dashboard...</p>
-        </div>
+      <div className="min-h-screen bg-background text-foreground">
+        <AppHeader />
+        <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+          <div className="mb-10 rounded-2xl border border-border bg-card p-6 md:p-8">
+            <Skeleton className="mb-3 h-8 w-64" />
+            <Skeleton className="mb-6 h-5 w-80 max-w-full" />
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <Skeleton className="h-28 rounded-xl" />
+              <Skeleton className="h-28 rounded-xl" />
+              <Skeleton className="h-28 rounded-xl" />
+            </div>
+          </div>
+          <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-4">
+            <Skeleton className="h-52 rounded-xl" />
+            <Skeleton className="h-52 rounded-xl" />
+            <Skeleton className="h-52 rounded-xl" />
+            <Skeleton className="h-52 rounded-xl" />
+          </div>
+        </main>
       </div>
     )
   }
 
   return (
-    <div className="min-h-screen bg-[#1E1C26] text-gray-200">
-      {/* Header */}
-      <header className="bg-[#252330] border-b border-[#323042]">
-        <div className="container mx-auto px-4 py-4 flex justify-between items-center">
-          <Link
-            href="/"
-            className="font-bold text-xl bg-gradient-to-r from-purple-400 to-pink-500 bg-clip-text text-transparent"
-          >
-            StudyMate AI
-          </Link>
+    <div className="min-h-screen bg-background text-foreground">
+      <AppHeader userName={userName} userAvatar={userAvatar} isPro={isPro} onLogout={handleLogout} />
 
-          <div className="flex items-center gap-4">
-            {isPro && (
-              <Badge className="bg-gradient-to-r from-amber-500 to-yellow-500 text-white border-0 px-3">
-                <Crown className="h-3 w-3 mr-1" /> PRO
-              </Badge>
-            )}
-
-            <div className="flex items-center gap-2 cursor-pointer" onClick={()=>router.push("/profile")}>
-              <div className="relative w-8 h-8 rounded-full overflow-hidden">
-                <Image src={userAvatar || "/placeholder.svg"} alt={userName} fill className="object-cover" />
+      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
+        {/* Welcome & Quota Summary */}
+        <motion.section
+          initial={reduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
+          className="mb-10"
+        >
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(24,24,27,0.04)] md:p-8">
+            <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
+                  Welcome back, {userName}
+                </h1>
+                <p className="mt-1 text-sm text-muted-foreground sm:text-base">
+                  Continue your learning journey across chats, mind maps, and study tasks.
+                </p>
               </div>
-              <span className="hidden md:inline text-sm font-medium">{userName}</span>
             </div>
 
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={() => {
-                localStorage.removeItem("isLogin")
-                localStorage.removeItem("userId")
-                router.push("/login")
-              }}
-              className="text-gray-400 hover:text-white hover:bg-red-500 cursor-pointer"
-            >
-              <LogOut className="h-5 w-5" />
-            </Button>
-          </div>
-        </div>
-      </header>
+            <div className="grid grid-cols-1 gap-4 md:grid-cols-3">
+              <UsageCard
+                title="Smart Summaries"
+                count={isPro ? "Unlimited" : smartSummaries}
+                total={isPro ? "∞" : "5"}
+                icon={<Sparkles className="h-4 w-4 text-primary" />}
+                iconTone="bg-brand-indigo-subtle border-brand-indigo-border"
+                barColor="bg-primary"
+                resetInfo={isPro ? "Unlimited access" : "Resets at 4:30 AM daily"}
+              />
+              <UsageCard
+                title="Mind Maps"
+                count={isPro ? "Unlimited" : monthlymindMaps}
+                total={isPro ? "∞" : "5"}
+                icon={<Network className="h-4 w-4 text-brand-teal" />}
+                iconTone="bg-brand-teal-subtle border-brand-teal-border"
+                barColor="bg-brand-teal"
+                resetInfo={isPro ? "Unlimited access" : "Resets monthly"}
+              />
+              <UsageCard
+                title="AI Blogs"
+                count={isPro ? "Unlimited" : monthlyBlogs}
+                total={isPro ? "∞" : "5"}
+                icon={<BookOpen className="h-4 w-4 text-success" />}
+                iconTone="bg-success-subtle border-success-border"
+                barColor="bg-success"
+                resetInfo={isPro ? "Unlimited access" : "Resets monthly"}
+              />
+            </div>
 
-      <main className="container mx-auto px-4 py-8">
-        {/* Welcome Section */}
-        <section className="mb-10">
-          <div className="bg-[#252330] border border-[#323042] rounded-xl p-6 md:p-8 relative overflow-hidden">
-            {/* Background gradient */}
-            <div className="absolute top-0 right-0 w-64 h-64 bg-purple-600/10 rounded-full filter blur-[80px]"></div>
-            <div className="absolute bottom-0 left-0 w-64 h-64 bg-pink-600/10 rounded-full filter blur-[80px]"></div>
-
-            <div className="relative">
-              <h1 className="text-2xl md:text-3xl font-bold mb-2">Welcome back, {userName}!</h1>
-              <p className="text-gray-400 mb-6">Continue your learning journey with StudyMate AI</p>
-
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-                <UsageCard
-                  title="Smart Summaries"
-                  count={isPro ? "Unlimited" : smartSummaries}
-                  total={isPro ? "∞" : "5"}
-                  icon={<Sparkles className="h-5 w-5 text-purple-400" />}
-                  resetInfo={isPro ? "Unlimited" : "Resets at 4:30 AM daily"}
-                />
-                <UsageCard
-                  title="Mind Maps"
-                  count={isPro ? "Unlimited" : monthlymindMaps}
-                  total={isPro ? "∞" : "5"}
-                  icon={<Network className="h-5 w-5 text-blue-400" />}
-                  resetInfo={isPro ? "Unlimited" : "Resets Montly"}
-                />
-                <UsageCard
-                  title="AI Blogs"
-                  count={isPro ? "Unlimited" : monthlyBlogs}
-                  total={isPro ? "∞" : "5"}
-                  icon={<BookOpen className="h-5 w-5 text-green-400" />}
-                  resetInfo={isPro ? "Unlimited" : "Resets Monthly"}
-                />
-              </div>
-
-              {!isPro && (
-                <div className="mt-6 bg-gradient-to-r from-purple-900/30 to-pink-900/30 rounded-lg p-4 flex flex-col sm:flex-row items-center justify-between">
-                  <div className="flex items-center mb-4 sm:mb-0">
-                    <Crown className="h-6 w-6 text-yellow-400 mr-3" />
-                    <div>
-                      <h3 className="font-medium text-white">Upgrade to Pro</h3>
-                      <p className="text-sm text-gray-300">Get unlimited access to all features</p>
-                    </div>
+            {!isPro && (
+              <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle/70 p-4 sm:flex-row sm:items-center">
+                <div className="flex items-center gap-3">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-indigo-border bg-card text-primary">
+                    <Crown className="h-5 w-5" aria-hidden="true" />
                   </div>
-                  <Button
-                    className="bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-700 hover:to-pink-700 text-white"
-                    onClick={() => router.push("/pricing")}
-                  >
-                    Upgrade Now
-                  </Button>
+                  <div>
+                    <h2 className="text-sm font-semibold text-foreground sm:text-base">Upgrade to Pro</h2>
+                    <p className="text-xs text-muted-foreground sm:text-sm">
+                      Unlock unlimited smart summaries, mind maps, and study publishing.
+                    </p>
+                  </div>
                 </div>
-              )}
-            </div>
+                <Button asChild size="sm" className="shrink-0 font-semibold">
+                  <Link href="/pricing">Upgrade Now</Link>
+                </Button>
+              </div>
+            )}
           </div>
-        </section>
+        </motion.section>
 
-        {/* Features Section */}
-        <section>
-          <h2 className="text-xl font-bold mb-6">Your Tools</h2>
+        {/* Workspace Tools */}
+        <section className="mb-10">
+          <div className="mb-5 flex items-center justify-between">
+            <h2 className="text-xl font-semibold tracking-tight text-foreground">Your Tools</h2>
+          </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-4">
             <FeatureCard
               title="AI Chat Assistant"
-              description="Get instant answers to your questions"
-              icon={<MessageSquare className="h-8 w-8 text-purple-400" />}
+              description="Ask questions and generate concise or smart summaries from notes."
+              icon={<MessageSquare className="h-5 w-5" />}
               href="/chat"
-              color="purple"
+              accent="indigo"
             />
-
             <FeatureCard
               title="Mind Map Generator"
-              description="Visualize concepts and connections"
-              icon={<Network className="h-8 w-8 text-blue-400" />}
+              description="Turn dense topics into interactive visual concept maps."
+              icon={<Network className="h-5 w-5" />}
               href="/mindmap"
-              color="blue"
+              accent="teal"
               limit={isPro ? "Unlimited" : `${monthlymindMaps}/5 remaining`}
             />
-
             <FeatureCard
               title="Todo List"
-              description="Organize your tasks and studies"
-              icon={<CheckSquare className="h-8 w-8 text-green-400" />}
+              description="Plan daily study priorities, deadlines, and revision schedules."
+              icon={<CheckSquare className="h-5 w-5" />}
               href="/todos"
-              color="green"
+              accent="teal"
             />
-
             <FeatureCard
               title="AI Blogs"
-              description="Explore Blogs and Create Unlimited blogs of your content"
-              icon={<BookOpen className="h-8 w-8 text-amber-400" />}
+              description="Write, publish, and browse study articles across the community."
+              icon={<BookOpen className="h-5 w-5" />}
               href="/blog"
-              color="amber"
+              accent="indigo"
               limit={isPro ? "Unlimited" : `${monthlyBlogs}/5 remaining`}
             />
           </div>
         </section>
 
-        {/* Quick Access Section */}
-        <section className="mt-10">
-          <h2 className="text-xl font-bold mb-6">Quick Access</h2>
+        {/* Quick Access */}
+        <section>
+          <h2 className="mb-5 text-xl font-semibold tracking-tight text-foreground">Quick Access</h2>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <QuickAccessCard
               title="Recent Chats"
-              icon={<MessageSquare className="h-5 w-5 text-purple-400" />}
+              icon={<MessageSquare className="h-4 w-4 text-primary" />}
               items={chats}
               viewAllLink="/chat"
+              emptyText="No recent chats yet"
             />
-
             <QuickAccessCard
               title="Recent Mind Maps"
-              icon={<Network className="h-5 w-5 text-blue-400" />}
+              icon={<Network className="h-4 w-4 text-brand-teal" />}
               items={mindMaps}
               viewAllLink="/mindmap"
+              emptyText="No mind maps yet"
             />
-
             <QuickAccessCard
               title="Upcoming Tasks"
-              icon={<Calendar className="h-5 w-5 text-green-400" />}
+              icon={<Calendar className="h-4 w-4 text-success" />}
               items={todos}
               viewAllLink="/todos"
+              emptyText="No tasks created yet"
             />
           </div>
         </section>
@@ -265,42 +274,41 @@ export default function DashboardPage() {
   )
 }
 
-// Helper Components
 interface UsageCardProps {
   title: string
   count: string | number
   total: string | number
   icon: React.ReactNode
+  iconTone: string
+  barColor: string
   resetInfo: string
 }
 
-function UsageCard({ title, count, total, icon, resetInfo }: UsageCardProps) {
-  const percentage = (typeof total === "number" && typeof count === "number") ? (count / Number(total)) * 100 : 0
+function UsageCard({ title, count, total, icon, iconTone, barColor, resetInfo }: UsageCardProps) {
+  const numericTotal = Number(total)
+  const numericCount = Number(count)
+  const hasNumericQuota = total !== "∞" && !Number.isNaN(numericTotal) && numericTotal > 0 && !Number.isNaN(numericCount)
+  const percentage = hasNumericQuota ? Math.max(0, Math.min((numericCount / numericTotal) * 100, 100)) : 100
 
   return (
-    <div className="bg-[#1E1C26] rounded-lg p-4 border border-[#323042]">
-      <div className="flex justify-between items-start mb-2">
-        <h3 className="font-medium text-white">{title}</h3>
-        {icon}
+    <div className="rounded-xl border border-border bg-secondary/45 p-4">
+      <div className="mb-3 flex items-center justify-between gap-2">
+        <h3 className="text-sm font-semibold text-foreground">{title}</h3>
+        <div className={`flex h-8 w-8 items-center justify-center rounded-lg border ${iconTone}`}>{icon}</div>
       </div>
 
-      <div className="flex items-end justify-between mb-1">
-        <div className="text-2xl font-bold">{count}</div>
-        <div className="text-sm text-gray-400">of {total}</div>
+      <div className="mb-2 flex items-baseline justify-between">
+        <div className="text-2xl font-bold tracking-tight text-foreground">{count}</div>
+        <div className="text-xs font-medium text-muted-foreground">of {total}</div>
       </div>
 
-      {typeof total === "number" && (
-        <div className="w-full h-1.5 bg-[#323042] rounded-full overflow-hidden mt-2 mb-2">
-          <div
-            className="h-full bg-gradient-to-r from-purple-500 to-pink-500 rounded-full"
-            style={{ width: `${Math.min(percentage, 100)}%` }}
-          ></div>
-        </div>
-      )}
+      <div className="mb-2 h-1.5 w-full overflow-hidden rounded-full bg-border">
+        <div className={`h-full rounded-full ${barColor}`} style={{ width: `${percentage}%` }} />
+      </div>
 
-      <div className="text-xs text-gray-500 flex items-center mt-1">
-        <Clock className="h-3 w-3 mr-1" />
-        {resetInfo}
+      <div className="flex items-center text-xs text-muted-foreground">
+        <Clock className="mr-1.5 h-3 w-3 shrink-0" aria-hidden="true" />
+        <span>{resetInfo}</span>
       </div>
     </div>
   )
@@ -311,94 +319,94 @@ interface FeatureCardProps {
   description: string
   icon: React.ReactNode
   href: string
-  color: "purple" | "blue" | "green" | "amber"
+  accent: "indigo" | "teal"
   limit?: string
 }
 
-function FeatureCard({ title, description, icon, href, color, limit }: FeatureCardProps) {
-  const colorClasses = {
-    purple: {
-      border: "border-purple-500/20",
-      hover: "hover:border-purple-500/50",
-      bg: "bg-purple-500/10",
-    },
-    blue: {
-      border: "border-blue-500/20",
-      hover: "hover:border-blue-500/50",
-      bg: "bg-blue-500/10",
-    },
-    green: {
-      border: "border-green-500/20",
-      hover: "hover:border-green-500/50",
-      bg: "bg-green-500/10",
-    },
-    amber: {
-      border: "border-amber-500/20",
-      hover: "hover:border-amber-500/50",
-      bg: "bg-amber-500/10",
-    },
-  }
+function FeatureCard({ title, description, icon, href, accent, limit }: FeatureCardProps) {
+  const accentStyles =
+    accent === "indigo"
+      ? {
+          iconWrap: "bg-brand-indigo-subtle border-brand-indigo-border text-primary",
+          cta: "text-primary",
+        }
+      : {
+          iconWrap: "bg-brand-teal-subtle border-brand-teal-border text-brand-teal",
+          cta: "text-brand-teal",
+        }
 
   return (
-    <motion.div whileHover={{ y: -5 }} transition={{ duration: 0.2 }}>
-      <Link href={href}>
-        <Card
-          className={`bg-[#252330] ${colorClasses[color].border} ${colorClasses[color].hover} h-full transition-all duration-300 cursor-pointer group`}
-        >
-          <CardContent className="p-6">
+    <Link
+      href={href}
+      className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+    >
+      <Card className="h-full border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
+        <CardContent className="flex h-full flex-col justify-between p-6">
+          <div>
             <div
-              className={`w-16 h-16 rounded-full ${colorClasses[color].bg} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}
+              className={`mb-4 flex h-11 w-11 items-center justify-center rounded-xl border transition-transform duration-200 motion-safe:group-hover:scale-105 motion-reduce:transition-none ${accentStyles.iconWrap}`}
             >
               {icon}
             </div>
+            <h3 className="mb-1.5 text-lg font-semibold text-foreground">{title}</h3>
+            <p className="text-sm leading-relaxed text-muted-foreground">{description}</p>
+          </div>
 
-            <h3 className="text-lg font-semibold text-white mb-1">{title}</h3>
-            <p className="text-gray-400 text-sm mb-4">{description}</p>
-
-            {limit && <div className="text-xs text-gray-500 mb-3">{limit}</div>}
-
-            <div className="flex items-center text-sm font-medium text-purple-400 group-hover:text-purple-300 transition-colors">
-              Launch
-              <ChevronRight className="h-4 w-4 ml-1 group-hover:translate-x-1 transition-transform duration-300" />
+          <div className="mt-5 pt-3">
+            {limit && <div className="mb-2 text-xs font-medium text-muted-foreground">{limit}</div>}
+            <div className={`inline-flex items-center text-sm font-medium ${accentStyles.cta}`}>
+              <span>Open tool</span>
+              <ChevronRight className="ml-1 h-4 w-4 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
             </div>
-          </CardContent>
-        </Card>
-      </Link>
-    </motion.div>
+          </div>
+        </CardContent>
+      </Card>
+    </Link>
   )
 }
 
 interface QuickAccessCardProps {
   title: string
   icon: React.ReactNode
-  items: { title: string; createdAt: string }[]
+  items: QuickItem[]
   viewAllLink: string
+  emptyText: string
 }
 
-function QuickAccessCard({ title, icon, items, viewAllLink }: QuickAccessCardProps) {
+function QuickAccessCard({ title, icon, items, viewAllLink, emptyText }: QuickAccessCardProps) {
+  const recentItems = [...(items || [])].slice(-3).reverse()
 
   return (
-    <Card className="bg-[#252330] border-[#323042]">
+    <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
       <CardContent className="p-5">
-        <div className="flex items-center justify-between mb-4">
-          <div className="flex items-center">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
             {icon}
-            <h3 className="font-medium text-white ml-2">{title}</h3>
+            <h3 className="font-semibold text-foreground">{title}</h3>
           </div>
-          <Link href={viewAllLink} className="text-xs text-purple-400 hover:text-purple-300 transition-colors">
+          <Link
+            href={viewAllLink}
+            className="rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+          >
             View all
           </Link>
         </div>
 
-        <div className="space-y-3">
-            {items.slice(-3).map((item, index) => (
-              <div key={index} className="flex items-center justify-between py-2 border-b border-[#323042] text-gray-400 last:border-0">
-                <div className="font-medium text-sm">{item.title}</div>
-                <div className="font-medium text-sm">{formatDistanceToNow(new Date(item.createdAt))}</div>
+        {recentItems.length === 0 ? (
+          <p className="py-4 text-sm text-muted-foreground">{emptyText}</p>
+        ) : (
+          <div className="divide-y divide-border">
+            {recentItems.map((item, idx) => (
+              <div
+                key={item._id || item.id || `${title}-${item.createdAt || "item"}-${idx}`}
+                className="flex items-center justify-between gap-3 py-2.5 text-sm first:pt-0 last:pb-0"
+              >
+                <span className="truncate font-medium text-foreground">{item.title || "Untitled"}</span>
+                <span className="shrink-0 text-xs text-muted-foreground">{formatSafeDistance(item.createdAt)}</span>
               </div>
             ))}
-        </div>
-        
+          </div>
+        )}
       </CardContent>
     </Card>
   )

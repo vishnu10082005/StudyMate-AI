@@ -1,71 +1,102 @@
 "use client"
-import { useEffect, useState, useRef } from "react"
+
+import { useEffect, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
-import ReactFlow, { MiniMap, Controls, Background } from "reactflow"
+import ReactFlow, {
+  Background,
+  BackgroundVariant,
+  Controls,
+  MiniMap,
+  useEdgesState,
+  useNodesState,
+} from "reactflow"
 import "reactflow/dist/style.css"
 import DomToImage from "dom-to-image"
 import jsPDF from "jspdf"
-import { Download, Loader2, Sparkles } from "lucide-react"
+import { ArrowLeft, Download, Loader2 } from "lucide-react"
+import { AppHeader } from "@/components/layout/app-header"
 import { Button } from "@/components/ui/button"
-import { Node, Edge } from 'reactflow';
+import { useToast } from "@/components/ui/use-toast"
 import getLayoutedElements from "./dagreLayout"
 
 export default function MindMap() {
-  const [nodes, setNodes] = useState<Node[]>([]);
-  const [edges, setEdges] = useState<Edge[]>([]);
+  const [nodes, setNodes, onNodesChange] = useNodesState([])
+  const [edges, setEdges, onEdgesChange] = useEdgesState([])
   const [isLoading, setIsLoading] = useState(true)
-  const [title, setTitle] = useState("");
+  const [isExporting, setIsExporting] = useState(false)
+  const [title, setTitle] = useState("")
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const router = useRouter()
+  const { toast } = useToast()
 
   useEffect(() => {
     const storedData = localStorage.getItem("mindMapData")
     if (storedData) {
       try {
         const parsedData = JSON.parse(storedData)
-        setTitle(parsedData.title)
-        
-        // Layout nodes and edges using Dagre
-        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(
-          parsedData.mindMaps.nodes,
-          parsedData.mindMaps.edges
-        );
-        setNodes(layoutedNodes);
-        setEdges(layoutedEdges);
+        setTitle(parsedData.title || "Mind Map")
 
+        const rawNodes = parsedData?.mindMaps?.nodes || []
+        const rawEdges = parsedData?.mindMaps?.edges || []
+        const { nodes: layoutedNodes, edges: layoutedEdges } = getLayoutedElements(rawNodes, rawEdges)
+        setNodes(layoutedNodes)
+        setEdges(layoutedEdges)
       } catch (err) {
         console.error("Error parsing mind map data:", err)
       }
     }
     setIsLoading(false)
-  }, [])
+  }, [setNodes, setEdges])
 
   const downloadPDF = async () => {
-    if (!reactFlowWrapper.current) return
+    if (!reactFlowWrapper.current || isExporting) return
+    setIsExporting(true)
     try {
       const imgData = await DomToImage.toPng(reactFlowWrapper.current)
       const pdf = new jsPDF("landscape", "mm", "a4")
-      const imgWidth = 280
-      const imgHeight = (imgWidth * reactFlowWrapper.current.clientHeight) / reactFlowWrapper.current.clientWidth
+      const maxPdfWidth = 277
+      const maxPdfHeight = 190
+      const aspect = reactFlowWrapper.current.clientHeight / Math.max(reactFlowWrapper.current.clientWidth, 1)
+      let imgWidth = maxPdfWidth
+      let imgHeight = imgWidth * aspect
+      if (imgHeight > maxPdfHeight) {
+        imgHeight = maxPdfHeight
+        imgWidth = imgHeight / Math.max(aspect, 0.01)
+      }
       pdf.addImage(imgData, "PNG", 10, 10, imgWidth, imgHeight)
-      pdf.save(`${title}.pdf`)
+      pdf.save(`${title || "mindmap"}.pdf`)
     } catch (error) {
       console.error("Error generating PDF:", error)
+      toast({
+        title: "Export failed",
+        description: "Unable to export mind map as PDF.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsExporting(false)
     }
   }
 
   const saveAsImage = async () => {
-    if (!reactFlowWrapper.current) return
+    if (!reactFlowWrapper.current || isExporting) return
+    setIsExporting(true)
     try {
       const imgData = await DomToImage.toPng(reactFlowWrapper.current)
       const link = document.createElement("a")
       link.href = imgData
-      link.download = `${title}.png`
+      link.download = `${title || "mindmap"}.png`
       document.body.appendChild(link)
       link.click()
       document.body.removeChild(link)
     } catch (error) {
       console.error("Error saving image:", error)
+      toast({
+        title: "Export failed",
+        description: "Unable to save mind map image.",
+        variant: "destructive",
+      })
+    } finally {
+      setIsExporting(false)
     }
   }
 
@@ -75,51 +106,93 @@ export default function MindMap() {
 
   if (isLoading) {
     return (
-      <div className="bg-gray-900 w-screen h-screen flex flex-col items-center justify-center">
-        <Loader2 className="h-12 w-12 animate-spin text-purple-500" />
-        <p className="mt-4 text-white text-lg">Loading your mind map...</p>
+      <div className="flex min-h-dvh flex-col bg-background text-foreground">
+        <AppHeader />
+        <div className="flex flex-1 flex-col items-center justify-center p-6">
+          <Loader2 className="h-10 w-10 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+          <p className="mt-4 text-sm font-medium text-muted-foreground">Loading your mind map...</p>
+        </div>
       </div>
     )
   }
 
   if (!edges.length && !nodes.length) {
     return (
-      <div className="bg-gray-900 w-screen h-screen flex flex-col items-center justify-center p-4">
-        <div className="text-center text-white">
-          <h2 className="text-2xl font-bold mb-4">No Mind Map Data Found</h2>
-          <p className="mb-6">Please generate a mind map first. OR Error caused please try again</p>
-          <Button onClick={goBack} className="cursor-pointer bg-purple-600 hover:bg-purple-700">
-            Go Back to Generator
-          </Button>
-        </div>
+      <div className="flex min-h-dvh flex-col bg-background text-foreground">
+        <AppHeader />
+        <main className="flex flex-1 items-center justify-center px-4 py-12">
+          <div className="max-w-md rounded-2xl border border-border bg-card p-8 text-center shadow-sm">
+            <h1 className="mb-2 text-xl font-bold text-foreground">No Mind Map Data Found</h1>
+            <p className="mb-6 text-sm text-muted-foreground">
+              Select a saved mind map from your library or generate a new one to view it here.
+            </p>
+            <Button type="button" onClick={goBack}>
+              <ArrowLeft className="mr-2 h-4 w-4" />
+              Back to Mind Map Generator
+            </Button>
+          </div>
+        </main>
       </div>
     )
   }
 
   return (
-    <div className="bg-gray-900 w-screen h-screen flex flex-col items-center justify-center p-4">
-      <div className="w-full max-w-7xl flex justify-between items-center mb-4">
-        <Button className="cursor-pointer bg-gradient-to-r from-indigo-500 to-pink-500 text-white" onClick={() => { router.push("/mindmap") }}>
-          Back To Generator  <Sparkles className="ml-2 h-4 w-4" />
-        </Button>
+    <div className="flex min-h-dvh flex-col bg-background text-foreground">
+      <AppHeader />
 
-        <div className="flex gap-4">
-          <Button onClick={downloadPDF} className="cursor-pointer bg-purple-600 hover:bg-purple-700 text-white">
-            <Download className=" mr-2 h-4 w-4" /> Download PDF
-          </Button>
-          <Button onClick={saveAsImage} className=" cursor-pointer bg-purple-600 hover:bg-purple-700 text-white">
-            <Download className=" mr-2 h-4 w-4" /> Download Image
-          </Button>
+      <div className="border-b border-border bg-card">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+          <div className="flex min-w-0 items-center gap-3">
+            <Button type="button" variant="outline" size="sm" onClick={goBack}>
+              <ArrowLeft className="mr-1.5 h-4 w-4" />
+              Generator
+            </Button>
+            <h1 className="truncate text-base font-semibold text-foreground sm:text-lg">{title || "Mind Map"}</h1>
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2">
+            <Button type="button" variant="outline" size="sm" onClick={saveAsImage} disabled={isExporting}>
+              <Download className="mr-1.5 h-4 w-4" />
+              PNG
+            </Button>
+            <Button type="button" size="sm" onClick={downloadPDF} disabled={isExporting}>
+              <Download className="mr-1.5 h-4 w-4" />
+              PDF
+            </Button>
+          </div>
         </div>
       </div>
 
-      <div ref={reactFlowWrapper} className="w-full h-[80vh] bg-white rounded-lg shadow-lg">
-        <ReactFlow nodes={nodes} edges={edges} fitView>
-          <MiniMap />
-          <Controls />
-          <Background />
-        </ReactFlow>
-      </div>
+      <main className="flex-1 p-4 sm:p-6">
+        <div
+          ref={reactFlowWrapper}
+          className="mx-auto h-[calc(100dvh-10.5rem)] min-h-[460px] w-full max-w-7xl overflow-hidden rounded-2xl border border-border bg-background shadow-[0_1px_2px_rgba(24,24,27,0.04)]"
+        >
+          <ReactFlow
+            nodes={nodes}
+            edges={edges}
+            onNodesChange={onNodesChange}
+            onEdgesChange={onEdgesChange}
+            defaultEdgeOptions={{ style: { stroke: "#94A3B8", strokeWidth: 1.75 } }}
+            fitView
+          >
+            <MiniMap
+              nodeColor="#4F46E5"
+              maskColor="rgba(250, 248, 245, 0.78)"
+              style={{ backgroundColor: "#FFFFFF", border: "1px solid #E6E2DA", borderRadius: 8 }}
+            />
+            <Controls
+              style={{
+                backgroundColor: "#FFFFFF",
+                border: "1px solid #E6E2DA",
+                borderRadius: 8,
+                boxShadow: "0 1px 2px rgba(24,24,27,0.04)",
+              }}
+            />
+            <Background variant={BackgroundVariant.Dots} color="#CFC9BE" gap={20} size={1.25} />
+          </ReactFlow>
+        </div>
+      </main>
     </div>
   )
 }

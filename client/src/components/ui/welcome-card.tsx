@@ -1,104 +1,82 @@
 "use client"
 
-import { motion } from "framer-motion"
-import { MessageSquarePlus, Sparkles, Bot } from "lucide-react"
+import Link from "next/link"
+import { motion } from "motion/react"
+import { Bot, Compass, HelpCircle, Lightbulb, MessageSquarePlus, Sparkles } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent } from "@/components/ui/card"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 
 interface WelcomeCardProps {
   onNewChat?: () => void
 }
 
+const SUGGESTION_ITEMS = [
+  { title: "Ask questions", icon: HelpCircle, tone: "text-primary bg-brand-indigo-subtle border-brand-indigo-border" },
+  { title: "Get clear summaries", icon: Lightbulb, tone: "text-brand-teal bg-brand-teal-subtle border-brand-teal-border" },
+  { title: "Explore concepts", icon: Compass, tone: "text-primary bg-brand-indigo-subtle border-brand-indigo-border" },
+]
+
 export default function WelcomeCard({ onNewChat }: WelcomeCardProps) {
+  const reduceMotion = usePrefersReducedMotion()
+
   return (
-    <div className="flex items-center justify-center h-full w-full p-6">
+    <div className="flex flex-1 items-center justify-center p-4 sm:p-6">
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={reduceMotion ? false : { opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.5 }}
+        transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-2xl"
       >
-        <Card className="bg-[#252330] border-[#323042] shadow-xl overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-br from-[#2A2838]/50 to-transparent pointer-events-none" />
+        <Card className="border-border bg-card shadow-[0_8px_30px_rgba(24,24,27,0.05)]">
+          <CardContent className="p-6 sm:p-8">
+            <div className="flex flex-col items-center space-y-6 text-center">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+                <Bot className="h-8 w-8" aria-hidden="true" />
+              </div>
 
-          <CardContent className="p-8">
-            <div className="flex flex-col items-center text-center space-y-6">
-              <motion.div
-                initial={{ scale: 0.8 }}
-                animate={{ scale: 1 }}
-                transition={{
-                  duration: 0.7,
-                  ease: "easeOut",
-                }}
-              >
-                <div className="relative">
-                  <div className="absolute inset-0 bg-purple-500/20 blur-xl rounded-full" />
-                  <div className="bg-[#2D2A38] p-4 rounded-full relative">
-                    <Bot size={40} className="text-purple-400" />
-                  </div>
-                </div>
-              </motion.div>
-
-              <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.2, duration: 0.5 }}>
-                <h2 className="text-2xl font-bold text-white mb-2">Welcome to Your AI Chat</h2>
-                <p className="text-gray-400 mb-6 max-w-md">
-                  Start a new conversation or select an existing chat to begin interacting with the AI assistant.
+              <div className="space-y-2">
+                <h2 className="text-2xl font-bold tracking-tight text-foreground">Welcome to Your AI Chat</h2>
+                <p className="mx-auto max-w-md text-sm leading-relaxed text-muted-foreground sm:text-base">
+                  Start a new conversation or select an existing thread from the sidebar to summarize notes and study smarter.
                 </p>
-              </motion.div>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.4, duration: 0.5 }}
-                className="grid grid-cols-1 md:grid-cols-2 gap-4 w-full max-w-md"
-              >
-                <Button
-                  onClick={onNewChat}
-                  className="bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 text-white border-0"
-                >
+              <div className="grid w-full max-w-md grid-cols-1 gap-3 sm:grid-cols-2">
+                <Button type="button" onClick={onNewChat} className="w-full font-semibold">
                   <MessageSquarePlus className="mr-2 h-4 w-4" />
                   New Chat
                 </Button>
 
-                <Button variant="outline" className="border-[#3A3750] bg-[#2A2838] hover:bg-[#323042] text-gray-200">
-                  <Sparkles className="mr-2 h-4 w-4 text-purple-400" />
-                  Explore Features
+                <Button asChild variant="outline" className="w-full">
+                  <Link href="/features">
+                    <Sparkles className="mr-2 h-4 w-4 text-primary" />
+                    Explore Features
+                  </Link>
                 </Button>
-              </motion.div>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.6, duration: 0.5 }}
-                className="grid grid-cols-1 sm:grid-cols-3 gap-3 w-full mt-4"
-              >
-                {[
-                  { title: "Ask questions", icon: "❓" },
-                  { title: "Get creative ideas", icon: "💡" },
-                  { title: "Solve problems", icon: "🔍" },
-                ].map((item, index) => (
-                  <motion.div
-                    key={index}
-                    whileHover={{ y: -5 }}
-                    className="bg-[#2A2838] p-3 rounded-lg border border-[#323042]"
-                  >
-                    <div className="text-xl mb-1">{item.icon}</div>
-                    <div className="text-sm text-gray-300">{item.title}</div>
-                  </motion.div>
-                ))}
-              </motion.div>
+              <div className="grid w-full grid-cols-1 gap-3 pt-2 sm:grid-cols-3">
+                {SUGGESTION_ITEMS.map((item) => {
+                  const Icon = item.icon
+                  return (
+                    <div
+                      key={item.title}
+                      className="flex flex-col items-center rounded-xl border border-border bg-secondary/45 p-4 text-center transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-xs motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
+                    >
+                      <div className={`mb-2.5 flex h-9 w-9 items-center justify-center rounded-lg border ${item.tone}`}>
+                        <Icon className="h-4 w-4" aria-hidden="true" />
+                      </div>
+                      <span className="text-sm font-medium text-foreground">{item.title}</span>
+                    </div>
+                  )
+                })}
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: 0.8, duration: 0.5 }}
-                className="text-xs text-gray-500 mt-6"
-              >
-                <div className="flex items-center justify-center space-x-1">
-                  <span className="block w-1.5 h-1.5 rounded-full bg-green-500"></span>
-                  <span>AI Assistant is ready</span>
-                </div>
-              </motion.div>
+              <div className="flex items-center justify-center gap-2 pt-2 text-xs font-medium text-muted-foreground">
+                <span className="h-2 w-2 rounded-full bg-success" aria-hidden="true" />
+                <span>AI Assistant is ready</span>
+              </div>
             </div>
           </CardContent>
         </Card>
@@ -106,4 +84,3 @@ export default function WelcomeCard({ onNewChat }: WelcomeCardProps) {
     </div>
   )
 }
-

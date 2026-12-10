@@ -1,12 +1,12 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
-import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog"
+import React, { useEffect, useState } from "react"
 import { Button } from "@/components/ui/button"
+import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
-import { Textarea } from "@/components/ui/textarea"
 import { Label } from "@/components/ui/label"
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
+import { Textarea } from "@/components/ui/textarea"
 
 export interface TodoType {
   id?: string
@@ -20,7 +20,13 @@ interface EditTodoFormProps {
   isOpen: boolean
   onClose: () => void
   formData: TodoType
-  onFormUpdate: (updatedForm: TodoType) => void
+  onFormUpdate: (updatedForm: TodoType) => Promise<void> | void
+}
+
+const PRIORITY_RADIO_STYLES: Record<"high" | "medium" | "low", { border: string; label: string }> = {
+  high: { border: "border-destructive text-destructive", label: "text-destructive font-medium" },
+  medium: { border: "border-warning text-warning", label: "text-warning font-medium" },
+  low: { border: "border-success text-success", label: "text-success font-medium" },
 }
 
 export default function TodoForm({ isOpen, onClose, formData, onFormUpdate }: EditTodoFormProps) {
@@ -28,6 +34,7 @@ export default function TodoForm({ isOpen, onClose, formData, onFormUpdate }: Ed
   const [description, setDescription] = useState("")
   const [priority, setPriority] = useState<"high" | "medium" | "low">("medium")
   const [category, setCategory] = useState("")
+  const [isSaving, setIsSaving] = useState(false)
 
   useEffect(() => {
     setTitle(formData.title || "")
@@ -38,6 +45,7 @@ export default function TodoForm({ isOpen, onClose, formData, onFormUpdate }: Ed
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault()
+    if (isSaving) return
 
     const updatedTodo: TodoType = {
       ...formData,
@@ -47,43 +55,42 @@ export default function TodoForm({ isOpen, onClose, formData, onFormUpdate }: Ed
       category,
     }
 
+    setIsSaving(true)
     try {
-      onFormUpdate(updatedTodo)
-      alert("Todo updated successfully")
+      await onFormUpdate(updatedTodo)
       onClose()
     } catch (error) {
       console.error("Error updating todo:", error)
-      alert("Error updating todo")
+    } finally {
+      setIsSaving(false)
     }
   }
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="bg-[#1E1C26] border-[#323042] text-gray-200">
+      <DialogContent className="border-border bg-card text-foreground">
         <DialogHeader>
           <DialogTitle>{formData?.id ? "Update Todo" : "Create Todo"}</DialogTitle>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div className="space-y-2">
-            <Label htmlFor="title">Title</Label>
+            <Label htmlFor="edit-todo-title">Title</Label>
             <Input
-              id="title"
+              id="edit-todo-title"
               value={title}
               onChange={(e) => setTitle(e.target.value)}
-              className="bg-[#1E1C26] border-[#323042] text-gray-200"
               placeholder="Enter todo title"
               required
             />
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="description">Description</Label>
+            <Label htmlFor="edit-todo-description">Description</Label>
             <Textarea
-              id="description"
+              id="edit-todo-description"
               value={description}
               onChange={(e) => setDescription(e.target.value)}
-              className="bg-[#1E1C26] border-[#323042] text-gray-200"
               placeholder="Enter description"
               rows={3}
             />
@@ -94,19 +101,16 @@ export default function TodoForm({ isOpen, onClose, formData, onFormUpdate }: Ed
             <RadioGroup
               value={priority}
               onValueChange={(val) => setPriority(val as "high" | "medium" | "low")}
-              className="flex space-x-4"
+              className="flex flex-wrap gap-4"
             >
-              {["high", "medium", "low"].map((level) => (
+              {(["high", "medium", "low"] as const).map((level) => (
                 <div key={level} className="flex items-center space-x-2">
                   <RadioGroupItem
                     value={level}
-                    id={level}
-                    className={`border-${level === "high" ? "red" : level === "medium" ? "yellow" : "green"}-500`}
+                    id={`edit-priority-${level}`}
+                    className={PRIORITY_RADIO_STYLES[level].border}
                   />
-                  <Label
-                    htmlFor={level}
-                    className={`text-${level === "high" ? "red" : level === "medium" ? "yellow" : "green"}-400`}
-                  >
+                  <Label htmlFor={`edit-priority-${level}`} className={PRIORITY_RADIO_STYLES[level].label}>
                     {level.charAt(0).toUpperCase() + level.slice(1)}
                   </Label>
                 </div>
@@ -115,22 +119,21 @@ export default function TodoForm({ isOpen, onClose, formData, onFormUpdate }: Ed
           </div>
 
           <div className="space-y-2">
-            <Label htmlFor="category">Category</Label>
+            <Label htmlFor="edit-todo-category">Category</Label>
             <Input
-              id="category"
+              id="edit-todo-category"
               value={category}
               onChange={(e) => setCategory(e.target.value)}
-              className="bg-[#1E1C26] border-[#323042] text-gray-200"
               placeholder="Enter category"
             />
           </div>
 
           <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} className="border-[#323042] text-gray-300">
+            <Button type="button" variant="outline" onClick={onClose}>
               Cancel
             </Button>
-            <Button type="submit" className="bg-purple-600 hover:bg-purple-700">
-              {formData?.id ? "Update" : "Create"}
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? "Saving..." : formData?.id ? "Update" : "Create"}
             </Button>
           </DialogFooter>
         </form>

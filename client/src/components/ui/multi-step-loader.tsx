@@ -1,106 +1,14 @@
-"use client";
-import { cn } from "@/lib/utils";
-import { AnimatePresence, motion } from "framer-motion";
-import { useState, useEffect } from "react";
+"use client"
 
-const CheckIcon = ({ className }: { className?: string }) => {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      fill="none"
-      viewBox="0 0 24 24"
-      strokeWidth={1.5}
-      stroke="currentColor"
-      className={cn("w-6 h-6 ", className)}
-    >
-      <path d="M9 12.75 11.25 15 15 9.75M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" />
-    </svg>
-  );
-};
-
-const CheckFilled = ({ className }: { className?: string }) => {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="currentColor"
-      className={cn("w-6 h-6 ", className)}
-    >
-      <path
-        fillRule="evenodd"
-        d="M2.25 12c0-5.385 4.365-9.75 9.75-9.75s9.75 4.365 9.75 9.75-4.365 9.75-9.75 9.75S2.25 17.385 2.25 12Zm13.36-1.814a.75.75 0 1 0-1.22-.872l-3.236 4.53L9.53 12.22a.75.75 0 0 0-1.06 1.06l2.25 2.25a.75.75 0 0 0 1.14-.094l3.75-5.25Z"
-        clipRule="evenodd"
-      />
-    </svg>
-  );
-};
+import { useEffect, useState } from "react"
+import { AnimatePresence, motion } from "motion/react"
+import { CheckCircle2, Circle, Sparkles } from "lucide-react"
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
+import { cn } from "@/lib/utils"
 
 type LoadingState = {
-  text: string;
-};
-
-const LoaderCore = ({
-  loadingStates,
-  value = 0,
-}: {
-  loadingStates: LoadingState[];
-  value?: number;
-}) => {
-  return (
-    <div className="flex relative justify-start max-w-xl mx-auto flex-col mt-40">
-      {loadingStates.map((loadingState, index) => {
-        const distance = Math.abs(index - value);
-        const opacity = Math.max(1 - distance * 0.2, 0);
-        const scale = index === value ? 1.05 : 1 - distance * 0.05;
-
-        return (
-          <motion.div
-            key={index}
-            className={cn("text-left flex gap-2 mb-4 items-center")}
-            initial={{ opacity: 0, y: -(value * 40) }}
-            animate={{ 
-              opacity: opacity, 
-              y: -(value * 40),
-              scale: scale
-            }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-          >
-            <motion.div
-              animate={{
-                scale: index === value ? [1, 1.2, 1] : 1,
-                transition: { duration: 0.5 }
-              }}
-            >
-              {index > value && (
-                <CheckIcon className="text-gray-400" />
-              )}
-              {index <= value && (
-                <CheckFilled
-                  className={cn(
-                    "text-gray-400",
-                    value === index && "text-lime-400 opacity-100 drop-shadow-[0_0_8px_rgba(132,204,22,0.5)]"
-                  )}
-                />
-              )}
-            </motion.div>
-            <motion.span
-              className={cn(
-                "text-gray-300 font-medium",
-                value === index && "text-lime-400 font-semibold opacity-100"
-              )}
-              animate={{
-                x: index === value ? [0, 5, 0] : 0,
-                transition: { duration: 0.5 }
-              }}
-            >
-              {loadingState.text}
-            </motion.span>
-          </motion.div>
-        );
-      })}
-    </div>
-  );
-};
+  text: string
+}
 
 export const MultiStepLoader = ({
   loadingStates,
@@ -108,17 +16,18 @@ export const MultiStepLoader = ({
   duration = 2000,
   loop = true,
 }: {
-  loadingStates: LoadingState[];
-  loading?: boolean;
-  duration?: number;
-  loop?: boolean;
+  loadingStates: LoadingState[]
+  loading?: boolean
+  duration?: number
+  loop?: boolean
 }) => {
-  const [currentState, setCurrentState] = useState(0);
+  const [currentState, setCurrentState] = useState(0)
+  const reduceMotion = usePrefersReducedMotion()
 
   useEffect(() => {
     if (!loading) {
-      setCurrentState(0);
-      return;
+      setCurrentState(0)
+      return
     }
     const timeout = setTimeout(() => {
       setCurrentState((prevState) =>
@@ -126,113 +35,91 @@ export const MultiStepLoader = ({
           ? prevState === loadingStates.length - 1
             ? 0
             : prevState + 1
-          : Math.min(prevState + 1, loadingStates.length - 1)
-      );
-    }, duration);
+          : Math.min(prevState + 1, loadingStates.length - 1),
+      )
+    }, duration)
 
-    return () => clearTimeout(timeout);
-  }, [currentState, loading, loop, loadingStates.length, duration]);
+    return () => clearTimeout(timeout)
+  }, [currentState, loading, loop, loadingStates.length, duration])
+
+  const progressPct = loadingStates.length > 0 ? ((currentState + 1) / loadingStates.length) * 100 : 0
 
   return (
     <AnimatePresence mode="wait">
       {loading && (
         <motion.div
-          initial={{ opacity: 0 }}
+          role="status"
+          aria-live="polite"
+          aria-busy="true"
+          initial={reduceMotion ? false : { opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="w-full h-full fixed inset-0 z-[100] flex items-center justify-center bg-[#1E1C26]"
+          transition={{ duration: reduceMotion ? 0 : 0.2 }}
+          className="fixed inset-0 z-[100] flex items-center justify-center bg-background/90 px-4 backdrop-blur-sm"
         >
-          {/* New improved background elements */}
-          <div className="absolute inset-0 overflow-hidden">
-            {/* Floating particles with different colors */}
-            {[...Array(15)].map((_, i) => {
-              const colors = [
-                "rgba(101, 163, 13, 0.1)",  // lime-600
-                "rgba(124, 58, 237, 0.1)", // violet-600
-                "rgba(20, 184, 166, 0.1)",  // teal-500
-                "rgba(234, 88, 12, 0.1)",  // orange-600
-                "rgba(220, 38, 38, 0.1)",  // red-600
-              ];
-              const color = colors[i % colors.length];
-              
-              return (
-                <motion.div
-                  key={i}
-                  className="absolute rounded-full"
-                  style={{ backgroundColor: color }}
-                  initial={{
-                    x: Math.random() * window.innerWidth,
-                    y: Math.random() * window.innerHeight,
-                    width: Math.random() * 50 + 20,
-                    height: Math.random() * 50 + 20,
-                    opacity: 0.3
-                  }}
-                  animate={{
-                    x: [null, Math.random() * window.innerWidth],
-                    y: [null, Math.random() * window.innerHeight],
-                    opacity: [0.3, Math.random() * 0.2 + 0.1]
-                  }}
-                  transition={{
-                    duration: Math.random() * 15 + 10,
-                    repeat: Infinity,
-                    repeatType: "reverse"
-                  }}
-                />
-              );
-            })}
-
-            {/* Subtle grid pattern */}
-            <div className="absolute inset-0 opacity-10">
-              <svg
-                className="w-full h-full"
-                xmlns="http://www.w3.org/2000/svg"
-              >
-                <pattern
-                  id="grid-pattern"
-                  x="0"
-                  y="0"
-                  width="40"
-                  height="40"
-                  patternUnits="userSpaceOnUse"
-                >
-                  <path
-                    d="M 40 0 L 0 0 0 40"
-                    fill="none"
-                    stroke="rgba(255,255,255,0.2)"
-                    strokeWidth="1"
-                  />
-                </pattern>
-                <rect width="100%" height="100%" fill="url(#grid-pattern)" />
-              </svg>
-            </div>
-          </div>
-
-          {/* Main loader content */}
-          <div className="h-96 relative z-10">
-            <LoaderCore value={currentState} loadingStates={loadingStates} />
-          </div>
-
-          {/* Gradient overlay */}
-          <div className="absolute bottom-0 left-0 right-0 h-32 bg-gradient-to-t from-[#1E1C26] to-transparent pointer-events-none" />
-          
-          {/* Dynamic radial gradient */}
-          <motion.div 
-            className="absolute inset-0 pointer-events-none"
-            animate={{
-              background: [
-                "radial-gradient(circle at center, transparent 0%, #1E1C26 100%)",
-                "radial-gradient(circle at center, rgba(124, 58, 237, 0.05) 0%, #1E1C26 100%)",
-                "radial-gradient(circle at center, rgba(20, 184, 166, 0.05) 0%, #1E1C26 100%)",
-                "radial-gradient(circle at center, transparent 0%, #1E1C26 100%)"
-              ]
-            }}
-            transition={{
-              duration: 8,
-              repeat: Infinity
-            }}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#d6d1c7_1px,transparent_1px)] [background-size:20px_20px] opacity-70"
           />
+
+          <motion.div
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.98, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+            className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-[0_12px_40px_rgba(24,24,27,0.08)] sm:p-7"
+          >
+            <div className="mb-4 flex items-center gap-3">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+                <Sparkles className="h-5 w-5" aria-hidden="true" />
+              </div>
+              <div>
+                <h2 className="text-base font-semibold text-foreground">Generating Mind Map</h2>
+                <p className="text-xs text-muted-foreground">
+                  Step {Math.min(currentState + 1, loadingStates.length)} of {loadingStates.length}
+                </p>
+              </div>
+            </div>
+
+            <div className="mb-5 h-1.5 w-full overflow-hidden rounded-full bg-secondary">
+              <div
+                className="h-full rounded-full bg-primary transition-[width] duration-300 motion-reduce:transition-none"
+                style={{ width: `${progressPct}%` }}
+              />
+            </div>
+
+            <div className="space-y-2.5">
+              {loadingStates.map((loadingState, index) => {
+                const isDone = index < currentState
+                const isActive = index === currentState
+                return (
+                  <div
+                    key={loadingState.text}
+                    className={cn(
+                      "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors motion-reduce:transition-none",
+                      isActive
+                        ? "bg-brand-indigo-subtle/70 font-semibold text-primary"
+                        : isDone
+                          ? "text-foreground"
+                          : "text-muted-foreground",
+                    )}
+                  >
+                    {isDone || isActive ? (
+                      <CheckCircle2
+                        className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-brand-teal")}
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <Circle className="h-4 w-4 shrink-0 text-border" aria-hidden="true" />
+                    )}
+                    <span>{loadingState.text}</span>
+                  </div>
+                )
+              })}
+            </div>
+          </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
-  );
-};
+  )
+}

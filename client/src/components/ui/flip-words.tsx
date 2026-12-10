@@ -1,7 +1,8 @@
 "use client";
 import React, { useCallback, useEffect, useState } from "react";
-import { AnimatePresence, motion } from "framer-motion";
+import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/lib/utils";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 export const FlipWords = ({
   words,
@@ -14,6 +15,7 @@ export const FlipWords = ({
 }) => {
   const [currentWord, setCurrentWord] = useState(words[0]);
   const [isAnimating, setIsAnimating] = useState<boolean>(false);
+  const reduceMotion = usePrefersReducedMotion();
 
   const startAnimation = useCallback(() => {
     const word = words[words.indexOf(currentWord) + 1] || words[0];
@@ -22,38 +24,45 @@ export const FlipWords = ({
   }, [currentWord, words]);
 
   useEffect(() => {
-    if (!isAnimating)
-      setTimeout(() => {
+    if (reduceMotion) {
+      setIsAnimating(false);
+      return;
+    }
+    if (!isAnimating) {
+      const timer = setTimeout(() => {
         startAnimation();
       }, duration);
-  }, [isAnimating, duration, startAnimation]);
+      return () => clearTimeout(timer);
+    }
+  }, [isAnimating, duration, startAnimation, reduceMotion]);
+
+  if (reduceMotion) {
+    return (
+      <span className={cn("relative inline-block font-bold text-primary", className)}>
+        {words[0]}
+      </span>
+    );
+  }
 
   return (
-    <AnimatePresence
-      onExitComplete={() => {
-        setIsAnimating(false);
-      }}
-    >
-      <motion.div
-        initial={{ opacity: 0, y: 10 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ type: "spring", stiffness: 100, damping: 10 }}
-        exit={{
-          opacity: 0,
-          y: -40,
-          x: 40,
-          filter: "blur(8px)",
-          scale: 2,
-          position: "absolute",
+    <span className="relative inline-block align-baseline">
+      <AnimatePresence
+        mode="wait"
+        onExitComplete={() => {
+          setIsAnimating(false);
         }}
-        className={cn(
-          "relative inline-block font-extrabold text-4xl sm:text-5xl md:text-5xl bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 text-transparent bg-clip-text",
-          className
-        )}
-        key={currentWord}
       >
-        {currentWord}
-      </motion.div>
-    </AnimatePresence>
+        <motion.span
+          key={currentWord}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -8 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className={cn("relative inline-block font-bold text-primary", className)}
+        >
+          {currentWord}
+        </motion.span>
+      </AnimatePresence>
+    </span>
   );
 };

@@ -1,41 +1,143 @@
-import { Sparkles } from "lucide-react";
+import { ArrowRight, BookOpen, CheckSquare, Network, Sparkles } from "lucide-react";
+import { motion, stagger, type Variants } from "motion/react";
+import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/button";
 import { FlipWords } from "@/components/ui/flip-words";
-import { useRouter } from "next/navigation";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
+import { HeroProductPreview } from "./HeroProductPreview";
+
+const easeOutSmooth = [0.22, 1, 0.36, 1] as const;
+
+const heroContainerVariants: Variants = {
+    hidden: { opacity: 0 },
+    visible: {
+        opacity: 1,
+        transition: {
+            delayChildren: stagger(0.07, { startDelay: 0.04 }),
+        },
+    },
+};
+
+const reducedHeroContainerVariants: Variants = {
+    hidden: { opacity: 1 },
+    visible: { opacity: 1 },
+};
+
+const heroItemVariants: Variants = {
+    hidden: { opacity: 0, y: 12 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: {
+            duration: 0.28,
+            ease: easeOutSmooth,
+        },
+    },
+};
+
+const reducedHeroItemVariants: Variants = {
+    hidden: { opacity: 1, y: 0 },
+    visible: {
+        opacity: 1,
+        y: 0,
+        transition: { duration: 0 },
+    },
+};
+
 export default function AIHeroSection() {
-    const words = ["Smarter", "Faster", "Effortlessly","Easily"];
+    const words = ["smarter.", "clearer.", "faster.", "calmly."];
     const router = useRouter();
+    const shouldReduceMotion = usePrefersReducedMotion();
+    const containerVariants = shouldReduceMotion ? reducedHeroContainerVariants : heroContainerVariants;
+    const itemVariants = shouldReduceMotion ? reducedHeroItemVariants : heroItemVariants;
+
     return (
-        <div className="text-white py-16 md:py-24 px-4 flex flex-col items-center justify-center text-center">
-            <div className="max-w-6xl mx-auto">
-                <h1 className="text-3xl md:text-5xl font-extrabold leading-tight mb-4">
-                    Unlock AI-Powered Learning to Simplify Your{" "}
-                    <span className="text-white">
-                        Study
-                    </span>{" "}
-                    <span className="bg-gradient-to-r from-blue-400 via-purple-500 to-pink-500 text-transparent bg-clip-text ">
-                        <FlipWords words={words} duration={2000} className="text-3xl" />
-                    </span>
-                </h1>
+        <div className="mx-auto w-full max-w-7xl px-4 sm:px-6 lg:px-8 pt-10 pb-14 lg:pt-16 lg:pb-24">
+            <div className="grid grid-cols-1 items-center gap-12 lg:grid-cols-12">
+                <motion.div
+                    className="lg:col-span-6 text-left"
+                    variants={containerVariants}
+                    initial={shouldReduceMotion ? false : "hidden"}
+                    animate="visible"
+                >
+                    <motion.div variants={itemVariants} className="mb-5">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-brand-indigo-border bg-brand-indigo-subtle px-3.5 py-1 text-xs font-semibold tracking-wide text-primary">
+                            <Sparkles className="h-3.5 w-3.5" />
+                            AI Study Workspace
+                        </span>
+                    </motion.div>
 
-                <p className="text-gray-300 font-semibold text-2xl md:text-2xl mb-8 max-w-5xl mx-auto">
-                Your personal AI assistant for summarizing notes, creating mind maps, and organizing tasks—making studying effortless and effective.
-                </p>
+                    <motion.h1
+                        variants={itemVariants}
+                        className="text-3xl sm:text-4xl lg:text-[3.25rem] font-bold tracking-tight leading-[1.08] text-foreground mb-5"
+                    >
+                        Master your coursework{" "}
+                        <FlipWords
+                            words={words}
+                            duration={2400}
+                            className="text-3xl sm:text-4xl lg:text-[3.25rem] font-bold"
+                        />
+                    </motion.h1>
 
-                <div className="flex flex-col sm:flex-row gap-4 justify-center">
-                    <button className="p-[3px] relative">
-                        <div className="absolute inset-0 bg-gradient-to-r from-indigo-500 to-pink-500 rounded-lg" />
-                        <div className="px-6 py-1 bg-black rounded-[6px] cursor-pointer  relative group transition duration-200 text-white hover:bg-transparent" onClick={()=>router.push("/todos")}>
+                    <motion.p
+                        variants={itemVariants}
+                        className="text-base sm:text-lg text-muted-foreground leading-relaxed mb-8 max-w-xl"
+                    >
+                        Your focused workspace for summarizing dense notes, mapping complex concepts, and organizing daily study tasks—without the clutter.
+                    </motion.p>
+
+                    <motion.div
+                        variants={itemVariants}
+                        className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
+                    >
+                        <Button
+                            type="button"
+                            size="lg"
+                            onClick={() => router.push("/todos")}
+                            className="group h-11 px-6 text-sm font-semibold cursor-pointer"
+                        >
                             Lets Study
-                        </div>
-                    </button>
+                            <ArrowRight className="ml-1.5 h-4 w-4 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                        </Button>
 
-                    <Button className="bg-gradient-to-r bg-gradient-to-r from-indigo-500 to-pink-500 text-white" onClick={()=>{
-                        router.push("/producttour")
-                    }}>
-                        Take Product Tour <Sparkles className="ml-2 h-4 w-4" />
-                    </Button>
-                </div>
+                        <Button
+                            type="button"
+                            variant="outline"
+                            size="lg"
+                            onClick={() => router.push("/producttour")}
+                            className="h-11 px-6 text-sm font-semibold cursor-pointer"
+                        >
+                            Take Product Tour
+                        </Button>
+                    </motion.div>
+
+                    <motion.div
+                        variants={itemVariants}
+                        className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-6 text-xs font-medium text-muted-foreground"
+                    >
+                        <span className="inline-flex items-center gap-1.5">
+                            <BookOpen className="h-3.5 w-3.5 text-brand-teal" />
+                            Smart Summaries
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <Network className="h-3.5 w-3.5 text-brand-teal" />
+                            Visual Mind Maps
+                        </span>
+                        <span className="inline-flex items-center gap-1.5">
+                            <CheckSquare className="h-3.5 w-3.5 text-brand-teal" />
+                            Daily Study Todos
+                        </span>
+                    </motion.div>
+                </motion.div>
+
+                <motion.div
+                    className="lg:col-span-6"
+                    variants={itemVariants}
+                    initial={shouldReduceMotion ? false : "hidden"}
+                    animate="visible"
+                >
+                    <HeroProductPreview />
+                </motion.div>
             </div>
         </div>
     );

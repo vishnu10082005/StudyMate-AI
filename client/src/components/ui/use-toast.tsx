@@ -56,23 +56,30 @@ function ToastContainer() {
   const { toasts, dismiss } = useToast()
 
   return (
-    <div className="fixed top-4 left-1/2 transform -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-md">
+    <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-full max-w-md px-4">
       {toasts.map((toast) => (
         <div
           key={toast.id}
-          className={`rounded-lg shadow-lg p-4 transition-all transform animate-in slide-in-from-top-full duration-300 ${toast.variant === "destructive"
-              ? "bg-red-600 text-white"
+          role={toast.variant === "destructive" ? "alert" : "status"}
+          aria-live={toast.variant === "destructive" ? "assertive" : "polite"}
+          className={`rounded-xl border shadow-[0_8px_24px_rgba(24,24,27,0.08)] p-4 transition-opacity duration-200 animate-in slide-in-from-top-full motion-reduce:animate-none ${toast.variant === "destructive"
+              ? "bg-destructive-subtle text-destructive border-destructive-border"
               : toast.variant === "success"
-                ? "bg-green-600 text-white"
-                : "bg-white text-gray-900"
+                ? "bg-success-subtle text-success border-success-border"
+                : "bg-card text-foreground border-border"
             }`}
         >
-          <div className="flex justify-between items-start">
+          <div className="flex justify-between items-start gap-3">
             <div>
-              <h3 className="font-medium">{toast.title}</h3>
-              {toast.description && <p className="text-sm mt-1">{toast.description}</p>}
+              <h3 className="font-semibold text-sm">{toast.title}</h3>
+              {toast.description && <p className="text-sm mt-1 opacity-90">{toast.description}</p>}
             </div>
-            <button onClick={() => dismiss(toast.id)} className="ml-4 text-sm hover:opacity-70">
+            <button
+              type="button"
+              onClick={() => dismiss(toast.id)}
+              aria-label="Dismiss notification"
+              className="ml-2 rounded-md px-1.5 py-0.5 text-sm opacity-70 hover:opacity-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
               ✕
             </button>
           </div>
