@@ -218,9 +218,9 @@ export default function MindMapGenerator() {
               transition={{ duration: reduceMotion ? 0 : 0.25 }}
               className="md:sticky md:top-24"
             >
-              <Card className="border-border bg-card shadow-[0_4px_20px_rgba(24,24,27,0.04)]">
+              <Card className="border-border bg-card shadow-[0_4px_20px_rgba(24,24,27,0.04)] dark:shadow-[0_4px_20px_rgba(0,0,0,0.3)]">
                 <CardHeader className="space-y-2 text-center">
-                  <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+                  <div className="mx-auto mb-1 flex h-12 w-12 items-center justify-center rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
                     <BrainCircuit className="h-6 w-6" aria-hidden="true" />
                   </div>
                   <CardTitle className="text-2xl font-bold tracking-tight text-foreground">
@@ -257,7 +257,7 @@ export default function MindMapGenerator() {
                       />
                     </div>
                     {error && (
-                      <p role="alert" className="text-sm font-medium text-destructive">
+                      <p role="alert" className="text-sm font-medium text-destructive-text">
                         {error}
                       </p>
                     )}
@@ -405,7 +405,7 @@ function MindMapCard({ mindMap, onOpen }: { mindMap: MindMap; onOpen: (map: Mind
   const edgeCount = getEdgeCount(mindMap.mindMaps)
 
   return (
-    <Card className="group h-full overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
+    <Card className="group h-full overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
       <div className={`h-1.5 w-full ${accentBar}`} />
       <CardContent className="flex h-full flex-col justify-between p-5">
         <div>
@@ -427,9 +427,9 @@ function MindMapCard({ mindMap, onOpen }: { mindMap: MindMap; onOpen: (map: Mind
           </div>
 
           {/* Subtle CSS dot-grid preview well */}
-          <div className="relative mb-4 h-24 w-full overflow-hidden rounded-lg border border-border bg-secondary/45 bg-[radial-gradient(#d4cec3_1px,transparent_1px)] [background-size:14px_14px]">
+          <div className="relative mb-4 h-24 w-full overflow-hidden rounded-lg border border-border bg-secondary/45 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:14px_14px]">
             <div className="absolute inset-0 flex items-center justify-center">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-primary shadow-xs">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-border bg-card text-brand-indigo-text shadow-xs">
                 <BrainCircuit className="h-5 w-5" aria-hidden="true" />
               </div>
             </div>
@@ -456,7 +456,7 @@ function MindMapListItem({ mindMap, onOpen }: { mindMap: MindMap; onOpen: (map: 
       onClick={() => onOpen(mindMap)}
       className="group block w-full rounded-xl text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow,transform] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none">
+      <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow,transform] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none">
         <div className="flex items-center p-4">
           <div className={`mr-4 w-1 self-stretch rounded-full ${accentBar}`} />
 
@@ -475,7 +475,7 @@ function MindMapListItem({ mindMap, onOpen }: { mindMap: MindMap; onOpen: (map: 
           </div>
 
           <ChevronRight
-            className="ml-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-primary motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none"
+            className="ml-2 h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-150 group-hover:text-brand-indigo-text motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none"
             aria-hidden="true"
           />
         </div>

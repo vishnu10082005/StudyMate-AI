@@ -24,7 +24,7 @@ interface EditTodoFormProps {
 }
 
 const PRIORITY_RADIO_STYLES: Record<"high" | "medium" | "low", { border: string; label: string }> = {
-  high: { border: "border-destructive text-destructive", label: "text-destructive font-medium" },
+  high: { border: "border-destructive text-destructive-text", label: "text-destructive-text font-medium" },
   medium: { border: "border-warning text-warning", label: "text-warning font-medium" },
   low: { border: "border-success text-success", label: "text-success font-medium" },
 }

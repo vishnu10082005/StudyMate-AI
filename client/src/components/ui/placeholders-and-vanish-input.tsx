@@ -14,7 +14,10 @@ interface PlaceholdersAndVanishInputProps {
   onSubmit: () => void
   className?: string
   disabled?: boolean
+  submitDisabled?: boolean
+  embedded?: boolean
   ariaLabel?: string
+  inputRef?: React.RefObject<HTMLTextAreaElement | null>
 }
 
 export function PlaceholdersAndVanishInput({
@@ -24,7 +27,10 @@ export function PlaceholdersAndVanishInput({
   onSubmit,
   className,
   disabled = false,
+  submitDisabled = false,
+  embedded = false,
   ariaLabel = "Message input",
+  inputRef,
 }: PlaceholdersAndVanishInputProps) {
   const reduceMotion = usePrefersReducedMotion()
   const safePlaceholders = useMemo(
@@ -35,7 +41,8 @@ export function PlaceholdersAndVanishInput({
   const [currentPlaceholderIndex, setCurrentPlaceholderIndex] = useState(0)
   const [currentCharIndex, setCurrentCharIndex] = useState(0)
   const [isDeleting, setIsDeleting] = useState(false)
-  const textareaRef = useRef<HTMLTextAreaElement>(null)
+  const internalTextareaRef = useRef<HTMLTextAreaElement>(null)
+  const resolvedTextareaRef = inputRef ?? internalTextareaRef
 
   useEffect(() => {
     if (reduceMotion || safePlaceholders.length <= 1) {
@@ -84,22 +91,22 @@ export function PlaceholdersAndVanishInput({
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     if (e.key === "Enter" && !e.shiftKey) {
       e.preventDefault()
-      if (!disabled) {
+      if (!disabled && !submitDisabled) {
         onSubmit()
       }
     }
   }
 
   useEffect(() => {
-    if (textareaRef.current) {
-      textareaRef.current.style.height = "auto"
-      textareaRef.current.style.height = `${Math.min(textareaRef.current.scrollHeight, 200)}px`
+    if (resolvedTextareaRef.current) {
+      resolvedTextareaRef.current.style.height = "auto"
+      resolvedTextareaRef.current.style.height = `${Math.min(resolvedTextareaRef.current.scrollHeight, 180)}px`
     }
-  }, [value])
+  }, [value, resolvedTextareaRef])
 
   return (
     <textarea
-      ref={textareaRef}
+      ref={resolvedTextareaRef}
       value={value}
       onChange={onChange}
       onKeyDown={handleKeyDown}
@@ -107,7 +114,10 @@ export function PlaceholdersAndVanishInput({
       aria-label={ariaLabel}
       rows={1}
       className={cn(
-        "min-h-[44px] max-h-[200px] w-full resize-none overflow-y-auto rounded-lg border border-input bg-card px-4 py-2.5 text-sm text-foreground placeholder:text-muted-foreground transition-[color,background-color,border-color,box-shadow] duration-150 outline-none focus-visible:border-ring focus-visible:ring-ring/15 focus-visible:ring-[3px] disabled:cursor-not-allowed disabled:opacity-50",
+        "min-h-[44px] max-h-[180px] w-full resize-none overflow-y-auto text-sm text-foreground placeholder:text-muted-foreground outline-none disabled:cursor-not-allowed disabled:opacity-50",
+        embedded
+          ? "border-0 bg-transparent px-3.5 pt-3 pb-2 focus-visible:ring-0"
+          : "rounded-lg border border-input bg-card px-4 py-2.5 transition-[color,background-color,border-color,box-shadow] duration-150 focus-visible:border-ring focus-visible:ring-ring/15 focus-visible:ring-[3px]",
         className,
       )}
       disabled={disabled}

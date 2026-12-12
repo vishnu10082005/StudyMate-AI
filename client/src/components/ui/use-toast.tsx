@@ -62,8 +62,8 @@ function ToastContainer() {
           key={toast.id}
           role={toast.variant === "destructive" ? "alert" : "status"}
           aria-live={toast.variant === "destructive" ? "assertive" : "polite"}
-          className={`rounded-xl border shadow-[0_8px_24px_rgba(24,24,27,0.08)] p-4 transition-opacity duration-200 animate-in slide-in-from-top-full motion-reduce:animate-none ${toast.variant === "destructive"
-              ? "bg-destructive-subtle text-destructive border-destructive-border"
+          className={`rounded-xl border shadow-[0_8px_24px_rgba(24,24,27,0.08)] dark:shadow-[0_8px_24px_rgba(0,0,0,0.4)] p-4 transition-opacity duration-200 animate-in slide-in-from-top-full motion-reduce:animate-none ${toast.variant === "destructive"
+              ? "bg-destructive-subtle text-destructive-text border-destructive-border"
               : toast.variant === "success"
                 ? "bg-success-subtle text-success border-success-border"
                 : "bg-card text-foreground border-border"

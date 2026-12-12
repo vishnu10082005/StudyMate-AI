@@ -59,7 +59,7 @@ export const MultiStepLoader = ({
         >
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 bg-[radial-gradient(#d6d1c7_1px,transparent_1px)] [background-size:20px_20px] opacity-70"
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(var(--border)_1px,transparent_1px)] [background-size:20px_20px] opacity-70"
           />
 
           <motion.div
@@ -67,10 +67,10 @@ export const MultiStepLoader = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-            className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-[0_12px_40px_rgba(24,24,27,0.08)] sm:p-7"
+            className="relative z-10 w-full max-w-md rounded-2xl border border-border bg-card p-6 shadow-[0_12px_40px_rgba(24,24,27,0.08)] dark:shadow-[0_12px_40px_rgba(0,0,0,0.4)] sm:p-7"
           >
             <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+              <div className="flex h-10 w-10 items-center justify-center rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
                 <Sparkles className="h-5 w-5" aria-hidden="true" />
               </div>
               <div>
@@ -98,7 +98,7 @@ export const MultiStepLoader = ({
                     className={cn(
                       "flex items-center gap-3 rounded-lg px-3 py-2 text-sm transition-colors motion-reduce:transition-none",
                       isActive
-                        ? "bg-brand-indigo-subtle/70 font-semibold text-primary"
+                        ? "bg-brand-indigo-subtle/70 font-semibold text-brand-indigo-text"
                         : isDone
                           ? "text-foreground"
                           : "text-muted-foreground",
@@ -106,7 +106,7 @@ export const MultiStepLoader = ({
                   >
                     {isDone || isActive ? (
                       <CheckCircle2
-                        className={cn("h-4 w-4 shrink-0", isActive ? "text-primary" : "text-brand-teal")}
+                        className={cn("h-4 w-4 shrink-0", isActive ? "text-brand-indigo-text" : "text-brand-teal-text")}
                         aria-hidden="true"
                       />
                     ) : (

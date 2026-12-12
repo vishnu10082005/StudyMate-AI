@@ -246,7 +246,7 @@ export default function PricingPage() {
       <section className="relative overflow-hidden border-b border-border bg-background py-16 sm:py-20">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)] dark:bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(129,140,248,0.12),transparent)]"
         />
 
         <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
@@ -255,7 +255,7 @@ export default function PricingPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
               Simple, transparent plans
             </Badge>
             <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
@@ -287,7 +287,7 @@ export default function PricingPage() {
                 }`}
               >
                 <span>Annual</span>
-                <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary">Save 20%</Badge>
+                <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">Save 20%</Badge>
               </Label>
             </div>
           )}
@@ -299,7 +299,7 @@ export default function PricingPage() {
         {!user?.isPro ? (
           <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
             {/* Starter Plan */}
-            <Card className="flex flex-col border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+            <Card className="flex flex-col border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
               <CardHeader>
                 <CardTitle className="text-xl text-foreground">Starter</CardTitle>
                 <CardDescription>Everything you need to start organizing study notes</CardDescription>
@@ -339,9 +339,9 @@ export default function PricingPage() {
             </Card>
 
             {/* Pro Plan */}
-            <Card className="relative flex flex-col border-2 border-primary bg-card shadow-[0_10px_30px_rgba(79,70,229,0.09)]">
+            <Card className="relative flex flex-col border-2 border-primary bg-card shadow-[0_10px_30px_rgba(79,70,229,0.09)] dark:shadow-[0_10px_30px_rgba(91,82,240,0.22)]">
               <div className="flex items-center justify-between border-b border-brand-indigo-border bg-brand-indigo-subtle/60 px-6 py-2.5">
-                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-primary">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide text-brand-indigo-text">
                   <Sparkles className="h-3.5 w-3.5" aria-hidden="true" />
                   Most Popular
                 </span>
@@ -360,7 +360,7 @@ export default function PricingPage() {
                     <span className="text-sm text-muted-foreground">/ month</span>
                   </div>
                   {isAnnual && (
-                    <p className="mt-1 text-xs font-medium text-primary">Billed annually (₹{399 * 12}/year)</p>
+                    <p className="mt-1 text-xs font-medium text-brand-indigo-text">Billed annually (₹{399 * 12}/year)</p>
                   )}
                 </div>
 
@@ -382,13 +382,13 @@ export default function PricingPage() {
                 <div className="space-y-3 pt-2">
                   <FeatureItem included>
                     <span>Advanced AI Mind Maps</span>
-                    <Badge className="ml-2 border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                    <Badge className="ml-2 border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text text-xs">
                       Unlimited
                     </Badge>
                   </FeatureItem>
                   <FeatureItem included>
                     <span>Smart Summaries</span>
-                    <Badge className="ml-2 border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                    <Badge className="ml-2 border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text text-xs">
                       Unlimited
                     </Badge>
                   </FeatureItem>
@@ -402,7 +402,7 @@ export default function PricingPage() {
             </Card>
 
             {/* Premium Plan */}
-            <Card className="flex flex-col border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+            <Card className="flex flex-col border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
               <CardHeader>
                 <div className="flex items-center justify-between gap-2">
                   <CardTitle className="flex items-center gap-2 text-xl text-foreground">
@@ -449,15 +449,15 @@ export default function PricingPage() {
           </div>
         ) : (
           <div className="mx-auto max-w-md">
-            <Card className="border-2 border-primary bg-card shadow-[0_10px_30px_rgba(79,70,229,0.09)]">
+            <Card className="border-2 border-primary bg-card shadow-[0_10px_30px_rgba(79,70,229,0.09)] dark:shadow-[0_10px_30px_rgba(91,82,240,0.22)]">
               <div className="flex items-center justify-between border-b border-brand-indigo-border bg-brand-indigo-subtle/60 px-6 py-2.5">
-                <span className="text-xs font-semibold uppercase tracking-wide text-primary">Active Subscription</span>
+                <span className="text-xs font-semibold uppercase tracking-wide text-brand-indigo-text">Active Subscription</span>
                 <Badge className="bg-primary text-primary-foreground">CURRENT PLAN</Badge>
               </div>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-xl text-foreground">
                   <span>Pro Plan</span>
-                  <Sparkles className="h-4 w-4 text-primary" aria-hidden="true" />
+                  <Sparkles className="h-4 w-4 text-brand-indigo-text" aria-hidden="true" />
                 </CardTitle>
                 <CardDescription>Full unlimited access to all active StudyMate AI study tools</CardDescription>
               </CardHeader>
@@ -488,7 +488,7 @@ export default function PricingPage() {
             </p>
           </div>
 
-          <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+          <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
             <div className="overflow-x-auto">
               <table className="w-full border-collapse text-sm">
                 <caption className="sr-only">StudyMate AI plan feature comparison</caption>
@@ -500,7 +500,7 @@ export default function PricingPage() {
                     <th scope="col" className="px-5 py-4 text-center font-semibold text-foreground">
                       Starter {!user?.isPro && "(Current)"}
                     </th>
-                    <th scope="col" className="px-5 py-4 text-center font-semibold text-primary">
+                    <th scope="col" className="px-5 py-4 text-center font-semibold text-brand-indigo-text">
                       Pro {user?.isPro && user.protype === "Pro" && "(Current)"}
                     </th>
                     <th scope="col" className="px-5 py-4 text-center font-semibold text-muted-foreground">
@@ -578,7 +578,7 @@ export default function PricingPage() {
         {/* Bottom CTA */}
         {!user?.isPro && (
           <section className="mt-20">
-            <Card className="border-border bg-card p-8 text-center shadow-[0_8px_30px_rgba(24,24,27,0.05)] sm:p-12">
+            <Card className="border-border bg-card p-8 text-center shadow-[0_8px_30px_rgba(24,24,27,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.32)] sm:p-12">
               <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
                 Ready to Transform Your Learning?
               </h2>
@@ -606,7 +606,7 @@ export default function PricingPage() {
 const FeatureItem: React.FC<FeatureItemProps> = ({ children, included = false }) => (
   <div className="flex items-start gap-2.5 text-sm">
     {included ? (
-      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal" aria-hidden="true" />
+      <Check className="mt-0.5 h-4 w-4 shrink-0 text-brand-teal-text" aria-hidden="true" />
     ) : (
       <X className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground/60" aria-hidden="true" />
     )}
@@ -617,7 +617,7 @@ const FeatureItem: React.FC<FeatureItemProps> = ({ children, included = false })
 const BooleanCell = ({ value }: { value: boolean }) =>
   value ? (
     <span className="inline-flex items-center justify-center">
-      <Check className="h-4 w-4 text-brand-teal" aria-hidden="true" />
+      <Check className="h-4 w-4 text-brand-teal-text" aria-hidden="true" />
       <span className="sr-only">Included</span>
     </span>
   ) : (
@@ -633,7 +633,7 @@ const FeatureRow: React.FC<FeatureRowProps> = ({ feature, starter, pro, premium 
     <td className="px-5 py-4 text-center text-muted-foreground">
       {typeof starter === "boolean" ? <BooleanCell value={starter} /> : starter}
     </td>
-    <td className="px-5 py-4 text-center font-medium text-primary">
+    <td className="px-5 py-4 text-center font-medium text-brand-indigo-text">
       {typeof pro === "boolean" ? <BooleanCell value={pro} /> : pro}
     </td>
     <td className="px-5 py-4 text-center text-muted-foreground">
@@ -643,7 +643,7 @@ const FeatureRow: React.FC<FeatureRowProps> = ({ feature, starter, pro, premium 
 )
 
 const FaqItem: React.FC<FaqItemProps> = ({ question, answer }) => (
-  <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+  <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
     <CardContent className="p-6">
       <h3 className="mb-2 text-base font-semibold text-foreground">{question}</h3>
       <p className="text-sm leading-relaxed text-muted-foreground">{answer}</p>

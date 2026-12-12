@@ -1,8 +1,8 @@
 import { ArrowRight, BookOpen, CheckSquare, Network, Sparkles } from "lucide-react";
 import { motion, stagger, type Variants } from "motion/react";
 import { useRouter } from "next/navigation";
-import { Button } from "@/components/ui/button";
 import { FlipWords } from "@/components/ui/flip-words";
+import { SpotlightButton } from "@/components/ui/spotlight-button";
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 import { HeroProductPreview } from "./HeroProductPreview";
 
@@ -61,7 +61,7 @@ export default function AIHeroSection() {
                     animate="visible"
                 >
                     <motion.div variants={itemVariants} className="mb-5">
-                        <span className="inline-flex items-center gap-2 rounded-full border border-brand-indigo-border bg-brand-indigo-subtle px-3.5 py-1 text-xs font-semibold tracking-wide text-primary">
+                        <span className="inline-flex items-center gap-2 rounded-full border border-brand-indigo-border bg-brand-indigo-subtle px-3.5 py-1 text-xs font-semibold tracking-wide text-brand-indigo-text">
                             <Sparkles className="h-3.5 w-3.5" />
                             AI Study Workspace
                         </span>
@@ -90,25 +90,25 @@ export default function AIHeroSection() {
                         variants={itemVariants}
                         className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3"
                     >
-                        <Button
+                        <SpotlightButton
                             type="button"
                             size="lg"
                             onClick={() => router.push("/todos")}
-                            className="group h-11 px-6 text-sm font-semibold cursor-pointer"
+                            className="h-11 px-6 text-sm font-semibold"
                         >
                             Lets Study
                             <ArrowRight className="ml-1.5 h-4 w-4 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
-                        </Button>
+                        </SpotlightButton>
 
-                        <Button
+                        <SpotlightButton
                             type="button"
                             variant="outline"
                             size="lg"
                             onClick={() => router.push("/producttour")}
-                            className="h-11 px-6 text-sm font-semibold cursor-pointer"
+                            className="h-11 px-6 text-sm font-semibold"
                         >
                             Take Product Tour
-                        </Button>
+                        </SpotlightButton>
                     </motion.div>
 
                     <motion.div
@@ -116,15 +116,15 @@ export default function AIHeroSection() {
                         className="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 border-t border-border pt-6 text-xs font-medium text-muted-foreground"
                     >
                         <span className="inline-flex items-center gap-1.5">
-                            <BookOpen className="h-3.5 w-3.5 text-brand-teal" />
+                            <BookOpen className="h-3.5 w-3.5 text-brand-teal-text" />
                             Smart Summaries
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <Network className="h-3.5 w-3.5 text-brand-teal" />
+                            <Network className="h-3.5 w-3.5 text-brand-teal-text" />
                             Visual Mind Maps
                         </span>
                         <span className="inline-flex items-center gap-1.5">
-                            <CheckSquare className="h-3.5 w-3.5 text-brand-teal" />
+                            <CheckSquare className="h-3.5 w-3.5 text-brand-teal-text" />
                             Daily Study Todos
                         </span>
                     </motion.div>

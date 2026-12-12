@@ -138,7 +138,7 @@ export default function DashboardPage() {
           transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           className="mb-10"
         >
-          <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(24,24,27,0.04)] md:p-8">
+          <div className="rounded-2xl border border-border bg-card p-6 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] md:p-8">
             <div className="mb-6 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
               <div>
                 <h1 className="text-2xl font-bold tracking-tight text-foreground md:text-3xl">
@@ -155,7 +155,7 @@ export default function DashboardPage() {
                 title="Smart Summaries"
                 count={isPro ? "Unlimited" : smartSummaries}
                 total={isPro ? "∞" : "5"}
-                icon={<Sparkles className="h-4 w-4 text-primary" />}
+                icon={<Sparkles className="h-4 w-4 text-brand-indigo-text" />}
                 iconTone="bg-brand-indigo-subtle border-brand-indigo-border"
                 barColor="bg-primary"
                 resetInfo={isPro ? "Unlimited access" : "Resets at 4:30 AM daily"}
@@ -164,7 +164,7 @@ export default function DashboardPage() {
                 title="Mind Maps"
                 count={isPro ? "Unlimited" : monthlymindMaps}
                 total={isPro ? "∞" : "5"}
-                icon={<Network className="h-4 w-4 text-brand-teal" />}
+                icon={<Network className="h-4 w-4 text-brand-teal-text" />}
                 iconTone="bg-brand-teal-subtle border-brand-teal-border"
                 barColor="bg-brand-teal"
                 resetInfo={isPro ? "Unlimited access" : "Resets monthly"}
@@ -183,7 +183,7 @@ export default function DashboardPage() {
             {!isPro && (
               <div className="mt-6 flex flex-col items-start justify-between gap-4 rounded-xl border border-brand-indigo-border bg-brand-indigo-subtle/70 p-4 sm:flex-row sm:items-center">
                 <div className="flex items-center gap-3">
-                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-indigo-border bg-card text-primary">
+                  <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border border-brand-indigo-border bg-card text-brand-indigo-text">
                     <Crown className="h-5 w-5" aria-hidden="true" />
                   </div>
                   <div>
@@ -248,14 +248,14 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
             <QuickAccessCard
               title="Recent Chats"
-              icon={<MessageSquare className="h-4 w-4 text-primary" />}
+              icon={<MessageSquare className="h-4 w-4 text-brand-indigo-text" />}
               items={chats}
               viewAllLink="/chat"
               emptyText="No recent chats yet"
             />
             <QuickAccessCard
               title="Recent Mind Maps"
-              icon={<Network className="h-4 w-4 text-brand-teal" />}
+              icon={<Network className="h-4 w-4 text-brand-teal-text" />}
               items={mindMaps}
               viewAllLink="/mindmap"
               emptyText="No mind maps yet"
@@ -327,12 +327,12 @@ function FeatureCard({ title, description, icon, href, accent, limit }: FeatureC
   const accentStyles =
     accent === "indigo"
       ? {
-          iconWrap: "bg-brand-indigo-subtle border-brand-indigo-border text-primary",
-          cta: "text-primary",
+          iconWrap: "bg-brand-indigo-subtle border-brand-indigo-border text-brand-indigo-text",
+          cta: "text-brand-indigo-text",
         }
       : {
-          iconWrap: "bg-brand-teal-subtle border-brand-teal-border text-brand-teal",
-          cta: "text-brand-teal",
+          iconWrap: "bg-brand-teal-subtle border-brand-teal-border text-brand-teal-text",
+          cta: "text-brand-teal-text",
         }
 
   return (
@@ -340,7 +340,7 @@ function FeatureCard({ title, description, icon, href, accent, limit }: FeatureC
       href={href}
       className="group block h-full rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
     >
-      <Card className="h-full border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
+      <Card className="h-full border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none">
         <CardContent className="flex h-full flex-col justify-between p-6">
           <div>
             <div
@@ -377,7 +377,7 @@ function QuickAccessCard({ title, icon, items, viewAllLink, emptyText }: QuickAc
   const recentItems = [...(items || [])].slice(-3).reverse()
 
   return (
-    <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+    <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
       <CardContent className="p-5">
         <div className="mb-4 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
@@ -386,7 +386,7 @@ function QuickAccessCard({ title, icon, items, viewAllLink, emptyText }: QuickAc
           </div>
           <Link
             href={viewAllLink}
-            className="rounded-sm text-xs font-medium text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+            className="rounded-sm text-xs font-medium text-brand-indigo-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
           >
             View all
           </Link>

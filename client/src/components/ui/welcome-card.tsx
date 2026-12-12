@@ -12,9 +12,9 @@ interface WelcomeCardProps {
 }
 
 const SUGGESTION_ITEMS = [
-  { title: "Ask questions", icon: HelpCircle, tone: "text-primary bg-brand-indigo-subtle border-brand-indigo-border" },
-  { title: "Get clear summaries", icon: Lightbulb, tone: "text-brand-teal bg-brand-teal-subtle border-brand-teal-border" },
-  { title: "Explore concepts", icon: Compass, tone: "text-primary bg-brand-indigo-subtle border-brand-indigo-border" },
+  { title: "Ask questions", icon: HelpCircle, tone: "text-brand-indigo-text bg-brand-indigo-subtle border-brand-indigo-border" },
+  { title: "Get clear summaries", icon: Lightbulb, tone: "text-brand-teal-text bg-brand-teal-subtle border-brand-teal-border" },
+  { title: "Explore concepts", icon: Compass, tone: "text-brand-indigo-text bg-brand-indigo-subtle border-brand-indigo-border" },
 ]
 
 export default function WelcomeCard({ onNewChat }: WelcomeCardProps) {
@@ -28,10 +28,10 @@ export default function WelcomeCard({ onNewChat }: WelcomeCardProps) {
         transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
         className="w-full max-w-2xl"
       >
-        <Card className="border-border bg-card shadow-[0_8px_30px_rgba(24,24,27,0.05)]">
+        <Card className="border-border bg-card shadow-[0_8px_30px_rgba(24,24,27,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.32)]">
           <CardContent className="p-6 sm:p-8">
             <div className="flex flex-col items-center space-y-6 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl border border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
                 <Bot className="h-8 w-8" aria-hidden="true" />
               </div>
 
@@ -50,7 +50,7 @@ export default function WelcomeCard({ onNewChat }: WelcomeCardProps) {
 
                 <Button asChild variant="outline" className="w-full">
                   <Link href="/features">
-                    <Sparkles className="mr-2 h-4 w-4 text-primary" />
+                    <Sparkles className="mr-2 h-4 w-4 text-brand-indigo-text" />
                     Explore Features
                   </Link>
                 </Button>

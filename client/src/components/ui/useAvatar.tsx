@@ -58,7 +58,7 @@ const UserAvatar = ({ user, avatar, size = "md", className = "" }: UserAvatarPro
         <div
           role="img"
           aria-label={`${displayName}'s avatar`}
-          className="flex h-full w-full items-center justify-center rounded-full bg-brand-indigo-subtle font-semibold text-primary"
+          className="flex h-full w-full items-center justify-center rounded-full bg-brand-indigo-subtle font-semibold text-brand-indigo-text"
         >
           {displayName.charAt(0).toUpperCase()}
         </div>

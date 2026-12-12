@@ -71,7 +71,7 @@ export default function ProductTour() {
       <main className="relative">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)]"
+          className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)] dark:bg-[radial-gradient(ellipse_70%_50%_at_50%_0%,rgba(129,140,248,0.12),transparent)]"
         />
 
         <div className="relative z-10 mx-auto max-w-7xl px-4 py-12 sm:px-6 sm:py-16 lg:px-8">
@@ -81,7 +81,7 @@ export default function ProductTour() {
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
             className="mx-auto mb-12 max-w-3xl text-center"
           >
-            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
               <Video className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
               Interactive Product Walkthrough
             </Badge>
@@ -107,7 +107,7 @@ export default function ProductTour() {
                     onClick={() => setActiveIndex(idx)}
                     className={`w-full rounded-xl border p-4 text-left transition-[border-color,background-color,box-shadow] duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                       isSelected
-                        ? "border-primary bg-card shadow-[0_6px_20px_rgba(79,70,229,0.08)]"
+                        ? "border-primary bg-card shadow-[0_6px_20px_rgba(79,70,229,0.08)] dark:shadow-[0_6px_20px_rgba(91,82,240,0.22)]"
                         : "border-border bg-card/70 hover:bg-card"
                     }`}
                   >
@@ -115,7 +115,7 @@ export default function ProductTour() {
                       <div
                         className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-lg border ${
                           isSelected
-                            ? "border-brand-indigo-border bg-brand-indigo-subtle text-primary"
+                            ? "border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text"
                             : "border-border bg-secondary text-muted-foreground"
                         }`}
                       >
@@ -136,7 +136,7 @@ export default function ProductTour() {
 
             {/* Product Preview Frame */}
             <div className="lg:col-span-7">
-              <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_10px_30px_rgba(24,24,27,0.06)]">
+              <Card className="overflow-hidden border-border bg-card py-0 shadow-[0_10px_30px_rgba(24,24,27,0.06)] dark:shadow-[0_10px_30px_rgba(0,0,0,0.32)]">
                 <div className="flex items-center justify-between border-b border-border bg-secondary/50 px-4 py-3">
                   <div className="flex items-center gap-2">
                     <span className="h-2.5 w-2.5 rounded-full bg-border" aria-hidden="true" />
