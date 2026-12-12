@@ -117,7 +117,7 @@ Respect the project's actual Next.js routing architecture. Never apply App Route
 
 - **Motion craft:** Define intentional duration, delay, easing, acceleration/deceleration, stagger timing, spatial movement, visual continuity, and interruption handling. Avoid arbitrary timing values and excessive bouncing, overshooting, spinning, scaling, or gratuitous parallax.
 - **Performance:** Prefer composited properties (`transform`, `opacity`), avoid layout recalculations and expensive scroll handlers, limit simultaneous heavy animations, prevent content layout shifts (CLS), and clean up observers, event listeners, and timelines on unmount.
-- **Accessibility:** Respect `prefers-reduced-motion` across all motion systems. Ensure essential content, navigation, and reading remain fully accessible when animations are disabled or interrupted.
+- **Accessibility:** Respect `prefers-reduced-motion` across all motion systems. Use a static `<MotionConfig reducedMotion="user">` mount-time baseline paired with an SSR-safe, live-reactive `usePrefersReducedMotion()` hook (`useSyncExternalStore`) for `MotionValue`-driven transforms, imperative/3D loops, and dynamic preference toggles, plus CSS `@media (prefers-reduced-motion: reduce)` rules. Ensure primary content renders immediately visible and essential navigation and reading remain fully accessible when animations are disabled or interrupted.
 
 ## 8. Simple vs. Complex Animation Criteria
 
@@ -152,7 +152,7 @@ Follow this sequence:
 1. **Understand:** Clarify the screen, user journey, product purpose, and intended experience.
 2. **Identify:** Select only the elements that genuinely benefit from motion.
 3. **Design:** Define movement, trigger, duration, sequence, easing, interruption, and reduced-motion behaviour.
-4. **Select:** Choose the most suitable technology (CSS/Tailwind/`tw-animate-css`, `motion/react` or `motion/react-client`, or GSAP).
+4. **Select:** Choose the most suitable technology (CSS/Tailwind/`tw-animate-css`, `motion/react` or `motion/react-client`, CSS 3D transforms, WebGL/Three.js, or GSAP).
 5. **Architect:** Define minimal client boundaries, reusable patterns, UI-system integration, lifecycle cleanup, and performance safeguards.
 6. **Delegate (when available):** Hand off detailed implementation to the relevant specialised skill (see Section 11).
 7. **Verify:** Execute or specify browser verification procedures (Section 12) and report only actually observed results.
@@ -177,9 +177,12 @@ Before implementing a complex animation experience, produce a concise report con
 
 `animation-architect` is designed to coordinate with specialised implementation skills when they exist in the workspace or active skill registry:
 
+**Available in `.agents/skills/`:**
 - `motion-react` — 2D DOM/SVG Motion for React implementation patterns, variants, `AnimatePresence`, and layout transitions.
 - `advanced-scroll-motion` — Complex scroll-driven DOM architecture and implementation (scroll timelines, parallax, pinned sections, horizontal scroll experiences).
 - `3d-motion` — CSS 3D spatial compositions and WebGL/Three.js/React Three Fiber/Drei 3D architecture, lazy `ssr: false` client islands, GPU disposal, asset optimisation, and 3D reduced-motion fallbacks.
+
+**Planned (not yet created — do not claim these exist):**
 - `gsap-advanced-animation` — GSAP timelines, ScrollTrigger, pinning, and SVG choreography.
 - `micro-interactions` — Tactile hover, press, focus, and feedback micro-interactions.
 - `animation-performance` — Profiling, GPU compositing, layout-shift elimination, and bundle optimisation.

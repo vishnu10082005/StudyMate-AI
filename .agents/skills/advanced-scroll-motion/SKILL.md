@@ -142,6 +142,18 @@ export function HorizontalStoryTrack({ children }: { children: React.ReactNode }
 }
 ```
 
+> **SSR-to-client layout transition trade-off:** `isDesktop` starts `false` and `maxOffset` starts `0` so SSR and initial hydration match without errors. On desktop viewports, mounting flips `enablePinned` to `true`, switching from the unpinned layout to the tall sticky track. Keep horizontal tracks below the initial fold (or reserve matching container height) to avoid visible above-the-fold layout shifts.
+
+### E. Multi-Chapter Vertical Pinned Storytelling
+- **Single-timeline segmented ranges:** Drive 3–4 chapters from one `useScroll({ target: stageRef, offset: ["start start", "end end"] })` inside a `h-[300vh]`–`h-[400vh]` outer container with a `sticky top-0 h-dvh` stage.
+- **Coordinated transitions:** Map each chapter's opacity and subtle `y` offset to non-overlapping/cross-fading `scrollYProgress` segments (e.g., Chapter 1 `[0, 0.25, 0.35]` → `[1, 1, 0]`, Chapter 2 `[0.28, 0.38, 0.62, 0.72]` → `[0, 1, 1, 0]`).
+- **Discrete chapter indicator:** Update a chapter pill/nav index only on boundary crossings via `useMotionValueEvent(scrollYProgress, "change", (v) => ...)`—never store raw `v` in `useState`.
+- **Reduced-motion & mobile fallback:** When `usePrefersReducedMotion()` is `true` (or on narrow `< md` screens), render chapters as a normal vertical stack with all content immediately visible instead of a pinned scroll trap.
+
+### F. Bounded Parallax Media & Scroll-Scrubbed SVG `pathLength`
+- **Bounded parallax framing:** Wrap parallax imagery in an `overflow-hidden` frame and overscale the inner `motion.div` (e.g., `scale-110` or `+12%` height) so `useTransform(scrollYProgress, [0, 1], ["-5%", "5%"])` never exposes empty frame edges. Halve travel on mobile and set `y: 0` when `usePrefersReducedMotion()` is `true`.
+- **Scroll-scrubbed SVG `pathLength`:** Use `const pathLength = useTransform(scrollYProgress, [0, 1], [0, 1])` on `<motion.path style={reduce ? { pathLength: 1 } : { pathLength }} />` for progress connectors or route lines without triggering React re-renders.
+
 ## 6. Responsive & Mobile Strategies
 
 An animation that works on desktop but breaks or frustrates on mobile is not production-ready:

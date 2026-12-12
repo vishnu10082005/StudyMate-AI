@@ -1,0 +1,641 @@
+================================================================================
+STUDYMATE-AI MASTER PROJECT HANDOFF DOCUMENT
+================================================================================
+Generated: 2026-12-12
+Status: Active Existing Production-Oriented Web Application (Not a New Project)
+Output File: STUDYMATE_AI_PROJECT_HANDOFF.txt (Project Root)
+
+IMPORTANT READ-FIRST NOTE FOR THE NEXT AI AGENT:
+This workspace contains active uncommitted engineering work across multiple
+completed and accepted phases, plus one newly implemented checkpoint awaiting
+manual browser verification. DO NOT rewrite accepted work, DO NOT redesign Chat,
+and DO NOT proceed to Phase B Checkpoint 2 until Subphase 2.3 — Phase B,
+Checkpoint 1 is manually verified in a browser and accepted by the user.
+
+================================================================================
+SECTION 1 — PROJECT IDENTITY
+================================================================================
+
+1.1 Project Name & Objective
+- Project Name: StudyMate-AI
+- Objective: An AI-powered educational productivity and study workspace built
+  for students and self-learners to organize study material, understand complex
+  concepts, structure revision notes, manage study tasks, and share educational
+  blogs with peers.
+- Intended Users: Students, exam-prep learners, and self-directed learners (mobile
+  and desktop).
+
+1.2 Main Product Features
+- AI Study Chat (/chat): Conversational study assistant with Normal and Smart
+  summary modes, daily Smart summary quota tracking (5/day free reset; unlimited
+  on Pro), optional session image upload, Markdown/GFM formatted responses,
+  conversation history, and light-paper PDF export.
+- AI Mind Maps (/mindmap, /mindmap/output/[id]): Topic-to-graph visual mind-map
+  generation using ReactFlow + Dagre layout, with PNG/PDF export.
+- Smart Todos (/todos): Study task management.
+- AI Blogs & Explore Community (/blog, /blog/create, /blog/[id], /explore):
+  Publishing, liking, and commenting on study blogs and viewing peer profiles.
+- User Dashboard & Profiles (/dashboard, /profile, /profile/[username]):
+  Account overview, usage tracking, profile management, and follow system.
+- Product Discovery & Billing (/ , /MainPage, /features, /about, /pricing,
+  /producttour): Redesigned editorial landing page with interactive 3D
+  Knowledge Graph, Company Journey scroll storytelling, Interactive Feature
+  Showcase, and Razorpay Pro plan upgrade flow.
+
+1.3 Visual Direction & Current Development Direction
+- Brand Design Language:
+  * Light Mode: "Warm Academic Editorial + Crisp Modern SaaS"
+    (--background: #FAF8F5 warm ivory, --card: #FFFFFF, --secondary: #F3EFEA,
+    --border: #E6E2DA, --foreground: #18181B charcoal, --ink-body: #27272A,
+    --primary: #4F46E5 Royal Indigo, --brand-teal: #0F766E Deep Teal).
+  * Dark Mode: "Warm Academic Editorial Night"
+    (--background: #111114, --card: #19191E, --secondary: #222229,
+    --border: #2E2E38, --foreground: #F4F3F0, --ink-body: #D4D3CE,
+    --primary: #5B52F0, --brand-indigo-text: #818CF8, --brand-teal-text: #2DD4BF).
+- Current Program Phase: Superphase 2 (Application-wide Theme System,
+  Homepage Visual Atmosphere, and Deep Feature Experience Upgrades).
+
+1.4 Working Directory & Repository Structure
+- Project Root: c:\Users\hp\Documents\Main Folder\My Projects\StudyMate-AI
+- Top-level Folders/Files:
+  * .agents/skills/         Workspace AI coding skills (4 animation skills)
+  * client/                 Next.js App Router frontend (primary Vercel app root)
+  * server/                 Separate Express + MongoDB backend API service
+  * README.md               Repository README
+- Frontend Key Paths (client/src/):
+  * app/layout.tsx          Root HTML, ThemeProvider, ToastProvider, MotionPreferencesProvider
+  * app/globals.css         Tailwind CSS v4 @theme inline, :root & .dark tokens, starfield CSS
+  * app/(appcomponents)/    MainPage, about, blog, chat, dashboard, explore, features,
+                            mindmap, pricing, producttour, profile, todos
+  * app/(auth)/             login, register
+  * app/not-found.tsx       404 page
+  * app/middleware.ts       NOTE: Currently placed at src/app/middleware.ts (see Section 9)
+  * components/chat/        Modular Chat workspace (Checkpoint 1)
+  * components/homepage/    HomepageNavbar, HomepageClosing, HomepageStarfield
+  * components/knowledge-graph/ Interactive Three.js/R3F 3D Knowledge Graph
+  * components/company-journey/ 4-chapter scroll storytelling experience
+  * components/feature-showcase/ Interactive 4-tool product showcase
+  * components/layout/      app-header.tsx, public-header.tsx
+  * components/providers/   motion-provider.tsx (static MotionConfig reducedMotion="user")
+  * components/ui/          Shared Radix/CVA UI primitives, ThemeToggle, SpotlightButton, etc.
+  * hooks/                  use-prefers-reduced-motion.ts, use-target-scroll-progress.ts, use-mobile.ts
+  * lib/                    chat.ts, supabaseClient.ts, utils.ts
+  * services/               todo-service.ts
+- Backend Key Paths (server/):
+  * index.js                Express API (port 3005 locally; deployed on Vercel)
+  * APIRoutes/              authRoute.js, userRoutes.js, routes.js, todoRoutes.js,
+                            razorroutes.js, resetSummary.js, aiResponse.js
+  * DatabaseConnection/     dbConnection.js
+  * Schema/                 User.js, Blog.js
+  * Razorpay/               Razorschema.js
+  * vercel.json             Server Vercel config
+
+================================================================================
+SECTION 2 — TECHNOLOGY STACK (VERIFIED FROM LOCKFILES & SOURCE)
+================================================================================
+
+Runtime:
+- Local Machine Node.js (observed via `node -v`): v23.11.1
+- Configured Engine in client/package.json: "node": "24.x"
+
+Frontend (verified from client/package-lock.json):
+- Framework: Next.js 15.5.12 (App Router, SSR/Static mix)
+- UI Library: React 19.2.4 / React DOM 19.2.4
+- Language: TypeScript 5.9.3
+- Styling: Tailwind CSS 4.2.1 + tw-animate-css 1.4.0
+- React Animation: motion 12.36.0 (standard for new code via `motion/react`)
+  Note: legacy framer-motion 12.36.0 also remains installed alongside motion; do not
+  refactor legacy imports or uninstall dependencies unless explicitly requested.
+- Theme Management: next-themes 0.4.6
+- UI Primitives: Radix UI
+  * @radix-ui/react-dialog 1.1.15 (Sheet / modal dialogs)
+  * @radix-ui/react-dropdown-menu 2.1.16
+  * @radix-ui/react-tabs 1.1.13
+  * @radix-ui/react-tooltip 1.2.8
+  * @radix-ui/react-select 2.2.6
+- Icons: lucide-react 0.483.0
+- 3D / WebGL Visualization: three 0.187.0 + @react-three/fiber 9.8.2 (+ @types/three 0.187.0)
+- Mind Map Graph: reactflow 11.11.4 (+ dagre, d3)
+- Markdown Rendering: react-markdown 10.1.0 + remark-gfm 4.0.1
+- PDF & Image Export: jspdf 3.0.4, html2canvas 1.4.1, dom-to-image 2.6.0, dom-to-image-more 3.7.2
+- Storage & HTTP Clients: @supabase/supabase-js 2.100.0, axios 1.13.6
+  Note: `ai` (^4.2.8) and `@ai-sdk/react` (^1.2.3) are present in client/package.json
+  dependencies, though Chat currently uses Express via Axios rather than AI SDK streaming.
+
+Backend (verified from server/package-lock.json & server/index.js):
+- Framework: Express 4.22.1
+- Database ODM: Mongoose 8.23.0 (MongoDB)
+- AI Service Integrations in server/:
+  * NVIDIA Integrate API (`https://integrate.api.nvidia.com/v1/chat/completions`) via axios 1.13.6
+    and OpenAI SDK 4.104.0 (`qwen/qwen3.5-122b-a10b` for /:userId/summarize;
+    `minimaxai/minimax-m2.5` for /:userId/mindMap)
+  * @google/genai 0.7.0 / @google/generative-ai 0.24.1 (configured in server/index.js / routes)
+  * @openrouter/sdk 0.9.11 (initialized in server/index.js)
+  * ai 6.0.135 (present in server/package.json; not used for streaming chat yet)
+- Storage Service: Supabase Storage (browser uploads to bucket "summerize" via client)
+- Payments & Auth Libraries: razorpay 2.9.6, jsonwebtoken 9.0.3, passport 0.7.0,
+  bcryptjs 3.0.3, cors 2.8.6, zod 3.25.76
+- Default Production Backend Fallback Host observed in client:
+  https://studymate-ai-server.vercel.app
+
+================================================================================
+SECTION 3 — ENGINEERING AND ARCHITECTURE RULES
+================================================================================
+
+Collaboration & Roles:
+- ChatGPT acts as an independent technical reviewer, architecture advisor,
+  and prompt strategist creating structured Antigravity prompts. ChatGPT is NOT
+  the direct repository coding agent.
+- Antigravity acts as the repository-inspecting and code-implementing agent
+  executing approved checkpoints and reporting verified vs unverified results.
+
+Mandatory Engineering Principles:
+1. Work strictly in phases and checkpoints; never skip ahead without review.
+2. Always inspect the actual repository files before proposing changes—never
+   rely solely on earlier summaries or documentation.
+3. Plan first (Phase A) -> Obtain explicit approval -> Implement (Phase B/C) -> Verify.
+4. Never redesign previously accepted sections (Homepage Hero, Navbar, Starfield,
+   SpotlightButton, Knowledge Graph, Company Journey, Feature Showcase, Closing/Footer,
+   or Global Theme Tokens) without an explicit user request and clear reason.
+5. Do not install, remove, or upgrade npm packages without explicit justification
+   and user approval.
+6. Preserve working business logic, routes, auth flows, and component APIs.
+7. Maintain Next.js 15 App Router boundaries cleanly (`"use client"` only where
+   interactive/browser hooks require it).
+8. Preserve SSR and hydration safety: zero render-time `Math.random()`, `Date.now()`,
+   or unguarded `window`/`localStorage` access during initial render.
+9. Follow StudyMate-AI's reduced-motion architecture:
+   - Root static `<MotionConfig reducedMotion="user">` (`motion-provider.tsx`)
+   - Live-reactive `usePrefersReducedMotion()` (`useSyncExternalStore`, SSR snapshot `false`)
+   - Tailwind `motion-reduce:` / `motion-safe:` + CSS `@media (prefers-reduced-motion: reduce)`
+   - Single animation driver per property (do not fight Motion with CSS transitions).
+10. Use semantic CSS design tokens from `globals.css` (`bg-background`, `bg-card`,
+    `text-foreground`, `text-ink-body`, `text-muted-foreground`, `border-border`,
+    `brand-indigo-*`, `brand-teal-*`, `destructive-text`, etc.)—never hardcode
+    theme-breaking hex colors on normal UI surfaces.
+11. Preserve Three.js / R3F GPU resource ownership and disposal rules (dispose only
+    component-owned geometries/materials/textures; handle `webglcontextlost`/`restored`
+    without unmounting `<Canvas>`).
+12. Strictly separate frontend-only checkpoints from backend/API/database changes.
+13. Reporting honesty: distinguish `tsc`/`lint`/`build` passes from actual live
+    browser verification. Never claim browser testing passed if it was not run.
+
+================================================================================
+SECTION 4 — SKILLS INVENTORY (.agents/skills/)
+================================================================================
+
+All 4 workspace skills reside under `.agents/skills/`. The next agent MUST read
+the relevant `SKILL.md` files before modifying animated or spatial code. Do NOT
+modify any skill file unless explicitly instructed.
+
+1. animation-architect (`.agents/skills/animation-architect/SKILL.md`)
+   - Purpose: High-level animation governance, strategy, and library selection.
+   - Responsibilities: Evaluates simplicity-first options (CSS vs Motion for React vs
+     CSS 3D vs WebGL/Three.js vs GSAP), inspects mixed `framer-motion` / `motion/react`
+     usage, defines Client/Server boundaries (`motion/react` vs `motion/react-client`),
+     and requires Architecture Reports for complex choreography.
+   - Use Cases: Any multi-section animation plan, technology selection decision, or
+     new feature design involving motion.
+   - Constraints: Do not duplicate low-level implementation guides from specialist skills;
+     do not uninstall legacy `framer-motion`; preserve `usePrefersReducedMotion()`.
+
+2. motion-react (`.agents/skills/motion-react/SKILL.md`)
+   - Purpose: Implementation specialist for 2D DOM and SVG animations using `motion@12.36.0`.
+   - Responsibilities: Variants, `stagger()` via `delayChildren`, `AnimatePresence`,
+     layout/`layoutId`, `useAnimate`, gestures, accessible `whileTap` caution, and
+     SSR-safe live-reactive `usePrefersReducedMotion()`.
+   - Use Cases: React component transitions, modal/drawer motion, button micro-
+     interactions, isolated `useScroll`/`useTransform` accents.
+   - Constraints: Strict `motion@12.36.0` compatibility (verify APIs in installed
+     types; never use post-12.36.0 doc features or recommend upgrades as workarounds).
+
+3. advanced-scroll-motion (`.agents/skills/advanced-scroll-motion/SKILL.md`)
+   - Purpose: Architect & engineer for complex scroll-driven DOM experiences.
+   - Responsibilities: Multi-chapter sticky stages, parallax depth, vertical-to-horizontal
+     tracks, scroll `MotionValue` pipelines, avoiding `overflow-hidden` sticky breakage
+     (use `overflow-x-clip`), and `useTargetScrollProgress` scroll tracking.
+   - Use Cases: Editorial storytelling pages, timelines, scroll-scrubbed multi-part UI.
+   - Constraints: GSAP and Lenis are NOT installed; zero per-frame React re-renders
+     on scroll; coordinate with `3d-motion` by passing `scrollYProgress` `MotionValue`.
+
+4. 3d-motion (`.agents/skills/3d-motion/SKILL.md`)
+   - Purpose: Specialist for CSS 3D depth transforms and WebGL/Three.js/R3F scenes.
+   - Responsibilities: Pointer-tilt CSS 3D cards (`perspective`, `preserve-3d`), R3F
+     `<Canvas>` setup, GLSL shader uniform discipline, demand/frameloop pausing,
+     WebGL context loss recovery, and GPU disposal ownership rules.
+   - Use Cases: 3D Hero/CTA tilt cards and the interactive 3D Knowledge Graph.
+   - Constraints: Do not blindly dispose shared/cached assets (`useGLTF`); freeze time
+     & pointer tilt under reduced motion; verify mobile DPR/performance budgets.
+   - Important Note from Repo Check: `3d-motion/SKILL.md` (line 13) still states
+     "No 3D/WebGL packages are currently installed", which pre-dates Phase 3 where
+     `three@0.187.0`, `@react-three/fiber@9.8.2`, and `@types/three@0.187.0` were
+     approved and installed. Do NOT edit `SKILL.md` unrequested, but be aware of
+     those actual installed packages in `client/package.json`.
+
+================================================================================
+SECTION 5 — COMPLETED DEVELOPMENT HISTORY (CHRONOLOGICAL)
+================================================================================
+
+Note: Because work spanned active consecutive phases, changes across these phases
+currently sit in the local Git working tree (uncommitted—see Section 10).
+
+--------------------------------------------------------------------------------
+5.1 PHASE 6 — HOMEPAGE CLOSING EXPERIENCE [IMPLEMENTED AND USER ACCEPTED]
+--------------------------------------------------------------------------------
+- Files: `client/src/components/homepage/HomepageClosing.tsx`,
+  `client/src/app/(appcomponents)/MainPage/page.tsx`
+- What Was Built:
+  * `BottomCtaSection`: Auth-aware primary CTA (`Start Studying Free` -> `/register`
+    when logged out; `Open Workspace` -> `/dashboard` when logged in) + secondary CTA
+    (`/features`), with restrained CSS 3D pointer tilt (`±3deg` on fine pointers,
+    disabled on coarse touch / reduced motion) framing a live-style workspace card.
+  * `HomepageFooter`: Structured navigation columns covering verified product routes
+    (AI Chat, Mind Maps, Todos, Pricing, Features, Product Tour, Explore, Blog) and
+    scroll-to-top anchor.
+  * Homepage section motion polish, verified section ordering (Hero -> Company Journey
+    -> Knowledge Graph -> Interactive Feature Showcase -> More Features -> Bottom CTA
+    -> Footer), and scroll-depth tracking via `useScroll` / `useMotionValueEvent`.
+
+--------------------------------------------------------------------------------
+5.2 PHASE 6.1 — HOMEPAGE NAVBAR [IMPLEMENTED AND USER ACCEPTED]
+--------------------------------------------------------------------------------
+- Files: `client/src/components/homepage/HomepageNavbar.tsx`, integrated in `MainPage/page.tsx`
+- What Was Built:
+  * Dedicated homepage navigation separated from `PublicHeader` and `AppHeader`.
+  * Receives `isLoggedIn`, `isAuthResolved`, `isScrolled`, and `onLogout` as props
+    from `MainPage` (no duplicate auth polling or scroll listeners).
+  * Desktop links (`#about`, `#capabilities`, `#knowledge-graph`, `/pricing`, `/explore`),
+    auth-aware actions (`Login`/`Register` vs `Dashboard`/`Logout`), and shared `ThemeToggle`.
+  * Responsive mobile navigation built on Radix UI `Sheet` (`SheetContent`, `SheetHeader`,
+    `SheetTitle`, `SheetDescription`) with keyboard Escape/focus handling.
+
+--------------------------------------------------------------------------------
+5.3 SUPERPHASE 2 — SUBPHASE 2.1: GLOBAL THEME SYSTEM [ALL 3 CHECKPOINTS IMPLEMENTED AND USER ACCEPTED]
+--------------------------------------------------------------------------------
+The user personally verified Light, Dark, and System modes—including live OS
+`prefers-color-scheme` toggles—across the homepage and major application pages.
+
+- Checkpoint 1 — Core Theme Foundation [IMPLEMENTED AND USER ACCEPTED]:
+  * Files: `client/src/app/globals.css`, `client/src/app/layout.tsx`, `client/src/components/ui/theme-provider.tsx`
+  * Reused existing `next-themes` `ThemeProvider` (`attribute="class"`,
+    `defaultTheme="system"`, `enableSystem`, `disableTransitionOnChange`) with
+    `suppressHydrationWarning` on `<html>` to avoid SSR/hydration flash or mismatch.
+  * Established full `:root` / `.dark` semantic token parity ("Warm Academic Editorial"
+    light palette + "Warm Academic Editorial Night" dark palette).
+  * Corrected destructive text contrast in Dark mode by introducing `--destructive-text`
+    (`#B91C1C` light / `#F87171` dark on `--destructive-subtle` `#2C1518`) while
+    preserving `--destructive-foreground` (`#FFFFFF` on `#DC2626`) for filled buttons
+    to maintain WCAG >= 4.5:1 text contrast across buttons, badges, toasts, and inputs.
+  * Updated shared primitives (`button.tsx`, `card.tsx`, `badge.tsx`, `dropdown-menu.tsx`,
+    `use-toast.tsx`, `todo-form.tsx`, `edit-profile-model.tsx`, etc.).
+
+- Checkpoint 2 — Homepage Visual Theme Compatibility [IMPLEMENTED AND USER ACCEPTED]:
+  * Files: `client/src/components/knowledge-graph/*`, `client/src/components/company-journey/*`,
+    `client/src/components/feature-showcase/*`, `client/src/app/(appcomponents)/MainPage/Ai-Hero-Section.tsx`,
+    `HeroProductPreview.tsx`, `HomepageClosing.tsx`
+  * Synchronized Three.js Knowledge Graph canvas, node colors, halo colors, and GLSL
+    shader uniforms (`knowledge-graph-shaders.ts`) with `resolvedTheme` while
+    preserving GPU disposal ownership and context-loss recovery (`KnowledgeGraphCanvas.tsx`).
+  * Migrated Company Journey 4-chapter SVGs, Feature Showcase SVGs, Hero, and Bottom
+    CTA to light/dark semantic tokens cleanly.
+
+- Checkpoint 3 — Application-Wide Theme Compatibility [IMPLEMENTED AND USER ACCEPTED]:
+  * Files: Created `client/src/components/ui/theme-toggle.tsx`; updated
+    `HomepageNavbar.tsx`, `public-header.tsx`, `app-header.tsx`, Chat PDF export,
+    MindMap ReactFlow (`mindmap/output/[id]/page.tsx` + `mindmap-flow.css`), and
+    Dashboard, Todos, Blog, Explore, Profile, Pricing, ProductTour, Login, Register, NotFound.
+  * Built accessible `ThemeToggle` (`dropdown` and keyboard-roving-tabindex `segmented`
+    variants) supporting Light / Dark / System via `useTheme()` with mount safety.
+  * Configured MindMap ReactFlow (`isDark` edge contrast & `mindmap-flow.css`) and forced
+    light-paper tokens on PDF/PNG exports in MindMap and Chat so exports stay readable
+    on white/ivory paper even when exported in Dark mode.
+
+--------------------------------------------------------------------------------
+5.4 SUPERPHASE 2 — SUBPHASE 2.2: HOMEPAGE VISUAL ATMOSPHERE [ALL CHECKPOINTS IMPLEMENTED AND USER ACCEPTED]
+--------------------------------------------------------------------------------
+The user personally tested these atmosphere and micro-interaction features and accepted them.
+
+- Checkpoint 1 & 1.1 — Transparent Oval Navbar & Glass Refinement [IMPLEMENTED AND USER ACCEPTED]:
+  * File: `client/src/components/homepage/HomepageNavbar.tsx`
+  * Floating translucent oval capsule navbar (`rounded-full`) with centered 3-column
+    desktop layout (`minmax(0,1fr) auto minmax(0,1fr)`), backdrop blur, tuned initial/
+    scrolled translucency in Light and Dark modes, subtle glass-light upper border &
+    hover edge illumination, and preserved mobile Radix `Sheet` drawer.
+
+- Checkpoint 2 — Homepage Shooting-Star Background [IMPLEMENTED AND USER ACCEPTED]:
+  * Files: `client/src/components/homepage/HomepageStarfield.tsx`, `client/src/app/globals.css`,
+    integrated behind Hero in `MainPage/page.tsx`
+  * Deterministic CSS-only starfield: 6 shooting-star trajectories on desktop /
+    4 on mobile (`desktopOnly` flag on 2 tracks), restrained indigo/teal color treatments,
+    dark-mode static celestial pinpricks, Hero-only placement with bottom fade mask,
+    and automatic hiding under `prefers-reduced-motion: reduce`.
+
+- Checkpoint 3 — Premium Spotlight Button Microinteractions [IMPLEMENTED AND USER ACCEPTED]:
+  * File: `client/src/components/ui/spotlight-button.tsx`, opt-in usage on primary/secondary
+    homepage CTAs (`Ai-Hero-Section.tsx`, `HomepageClosing.tsx`, etc.)
+  * Built on top of existing `buttonVariants` (`button.tsx` left untouched globally).
+  * Pointer-tracking radial `--spot-x`/`--spot-y`/`--spot-opacity` spotlight active only on
+    `(hover: hover) and (pointer: fine)` when `!reduceMotion && !disabled`. Supports Next.js
+    `Link` (`href`) and `button` (`onClick`), Light and Dark compatibility, touch safety.
+
+--------------------------------------------------------------------------------
+5.5 SUPERPHASE 2 — SUBPHASE 2.3: ADVANCED AI CHAT
+--------------------------------------------------------------------------------
+- Phase A — Architecture Audit & Redesign Plan: [COMPLETE]
+  * Audited frontend (`chat/page.tsx`, `ai_response.tsx`, `placeholders-and-vanish-input.tsx`,
+    `welcome-card.tsx`, `lib/chat.ts`, `app/middleware.ts`) and Express backend (`server/index.js`,
+    `server/Schema/User.js`, `server/APIRoutes/userRoutes.js`, `resetSummary.js`).
+  * Documented exact gaps and separated frontend-only Phase B checkpoints from optional
+    backend/DB Phase C checkpoints.
+
+- Phase B, Checkpoint 1 — Core Chat Workspace, Architecture Split & Reliability:
+  [IMPLEMENTED — AWAITING MANUAL BROWSER VERIFICATION]
+  * Created 7 focused modules:
+    1. `client/src/components/chat/ChatSidebar.tsx` — Instant search input with clear
+       action, `Today` / `Previous 7 Days` / `Older` date grouping (`groupChatsByDate`),
+       collapsed rail tooltips (`TooltipProvider`), empty states, active thread styling,
+       per-chat loading dot, Smart Summary quota display, Escape-key mobile drawer close.
+    2. `client/src/components/chat/ChatHeader.tsx` — Mobile drawer toggle, thread title,
+       PDF download button, PRO/Upgrade badge, shared `ThemeToggle`, Profile pill, Home link.
+    3. `client/src/components/chat/ChatWelcomeState.tsx` — Interactive starter prompt cards
+       ("Summarize lecture notes", "Explain a difficult concept", "Extract important key points")
+       that populate and focus the composer without auto-calling the AI; immediate typing allowed.
+    4. `client/src/components/chat/ChatMessageItem.tsx` — `React.memo`-wrapped message card
+       supporting inline `error` / `cancelled` recovery blocks with `Retry` and `Edit prompt`
+       actions marked `data-ignore-pdf="true"`.
+    5. `client/src/components/chat/ChatMessageList.tsx` — Scroll container (`#chat-box`),
+       `AnimatePresence initial={false}`, thinking status banner (`role="status"`).
+    6. `client/src/components/chat/ChatComposer.tsx` — Isolated local `input` state (preventing
+       keystroke rerenders of history), `Normal`/`Smart` mode tabs, `Stop` button when loading,
+       file-picker image attachment with PNG/JPEG/WebP & 5MB validation (rejecting SVG), local
+       `blob:` preview only until Send (no upload-on-select), prompt-required enforcement with
+       clear message that images are not yet persisted in saved history.
+    7. `client/src/components/chat/chat-pdf-export.ts` — Dynamically imports `html2canvas` and
+       `jspdf` on demand and preserves light-paper `#FAF8F5` / `#FFFFFF` / `#18181B` / `#E6E2DA`
+       export styling regardless of active theme.
+  * Modified 3 files:
+    1. `client/src/app/(appcomponents)/chat/page.tsx` — Refactored from 806-line monolith into
+       lean orchestrator (`activeChatRef`, `inFlightRequestRef`, `isSubmittingRef`, `AbortController`
+       for client-side request cancellation, stale-switch protection preserving background thread
+       updates without hijacking active view, draft preservation & restoration, unmount abort &
+       `blob:` URL cleanup, upload-once-on-send caching `uploadedUrl` for retries).
+    2. `client/src/lib/chat.ts` — Added `getChatApiBaseUrl()` reading `NEXT_PUBLIC_API_URL` with
+       fallback `https://studymate-ai-server.vercel.app`, `validateChatImageFile()`,
+       `deriveNewChatTitle()`, `groupChatsByDate()`, and client retry/attachment types.
+    3. `client/src/components/ui/placeholders-and-vanish-input.tsx` — Added backwards-compatible
+       optional `inputRef` and `submitDisabled` props.
+  * Automated Verification Passed after final Checkpoint 1 edit:
+    - `npx tsc --noEmit` -> Exit 0 (0 errors)
+    - `npm run lint` -> Exit 0 (`No ESLint warnings or errors`)
+    - `npm run build` -> Exit 0 (`20/20` routes built cleanly; `/chat` 63.7 kB / 330 kB First Load JS)
+  * Browser Verification Status: **NOT COMPLETED YET**. Automated browser verification was
+    blocked because Chrome DevTools MCP could not connect (`Could not find DevToolsActivePort`
+    at `C:\Users\hp\AppData\Local\Google\Chrome\User Data\DevToolsActivePort`). Manual
+    browser testing is still required before proceeding to Checkpoint 2.
+
+================================================================================
+SECTION 6 — CURRENT PROJECT STATUS
+================================================================================
+
+Superphase 2 Overview:
++----------+---------------------------------------+-------------------------------+
+| Subphase | Description                           | Status                        |
++----------+---------------------------------------+-------------------------------+
+| 2.1      | Global Theme System                   | Complete and accepted         |
+| 2.2      | Homepage Visual Atmosphere            | Complete and accepted         |
+| 2.3      | Advanced AI Chat                      | In progress                   |
+| 2.4      | Premium Todo Experience               | Not started                   |
+| 2.5      | Dashboard Experience                  | Not started                   |
+| 2.6      | Profile Experience                    | Not started                   |
++----------+---------------------------------------+-------------------------------+
+
+Subphase 2.3 (Advanced AI Chat) Detailed Breakdown:
+- Phase A (Architecture Audit & Redesign Plan): Complete.
+- Phase B — Checkpoint 1 (Workspace Split & Reliability): Implemented; static checks passed
+  (`tsc`, `lint`, `build`); **awaiting manual browser verification**.
+- Phase B — Checkpoint 2 (Message Presentation, `AiResponse` Upgrade & Chat Performance): Not started.
+- Phase B — Checkpoint 3 (Advanced Composer & Responsive Ergonomics): Not started.
+- Phase C — Backend Checkpoints 3 & 4 (IDs, Image Persistence, Streaming, Auth/IDOR): Not started;
+  deferred and require separate explicit approval.
+
+================================================================================
+SECTION 7 — IMMEDIATE NEXT ACTION
+================================================================================
+
+>>> CRITICAL INSTRUCTION FOR NEXT AGENT <<<
+DO NOT start a new design, DO NOT rewrite `/chat`, and DO NOT begin Checkpoint 2 yet.
+
+Your immediate next action is to guide/assist with:
+**MANUAL BROWSER VERIFICATION OF SUBPHASE 2.3 — PHASE B, CHECKPOINT 1**
+
+Checklist to Verify in Browser (`/chat`) Before Accepting Checkpoint 1:
+1. Conversation switching and background response isolation (switching Chat A -> Chat B while
+   Chat A request is in flight does not overwrite Chat B).
+2. Duplicate-title safety within current client state (multiple threads with identical titles
+   remain individually selectable via normalized IDs; new drafts derive non-colliding titles).
+3. `Stop` button and client-side request cancellation (aborts Axios wait cleanly without falsely
+   claiming server NVIDIA generation halted).
+4. Failed request draft restoration (composer keeps or restores prompt text + attachment on error
+   or cancel when composer is empty).
+5. `Retry` and `Edit prompt` actions on failed/cancelled status cards (and confirm retry reuses
+   already-uploaded Supabase URL without duplicate upload).
+6. Sidebar search filtering and clear-search empty state.
+7. Date grouping (`Today`, `Previous 7 Days`, `Older`).
+8. Collapsed desktop sidebar tooltips on hover/focus.
+9. Mobile sidebar drawer open/close, scrim click, and `Escape` key dismissal (`375px` viewport).
+10. Image validation: PNG, JPEG, and WebP allowed up to 5MB; SVG and >5MB files rejected cleanly.
+11. Image-only submission prevention (Send stays disabled until meaningful prompt text is added).
+12. Draft preview shows local `blob:` without premature upload on select; uploads only on Send;
+    disclaimer states images are not yet persisted in saved history.
+13. Chat PDF export (`exportChatToPDF`) works in both Light and Dark UI themes and outputs
+    readable light-paper pages (`data-ignore-pdf` controls excluded).
+14. `ThemeToggle` in `ChatHeader` switches Light / Dark / System cleanly on desktop and mobile.
+15. Zero new console errors or React hydration warnings.
+
+ONLY AFTER the user verifies and explicitly approves Checkpoint 1:
+Proceed to **Phase B, Checkpoint 2 — Message Presentation, AiResponse Upgrade & Chat Performance**.
+
+================================================================================
+SECTION 8 — NEXT CHAT CHECKPOINTS (APPROVED PLAN SUMMARY)
+================================================================================
+
+Before starting Checkpoint 2 or 3, inspect the actual current files in `client/src/components/chat/`,
+`client/src/components/ui/ai_response.tsx`, and `client/src/app/(appcomponents)/chat/page.tsx`
+to verify exact boundaries and avoid duplicating work already done in Checkpoint 1.
+
+Phase B — Checkpoint 2 (Message Presentation, `AiResponse` Upgrade & Performance):
+- Upgrade `client/src/components/ui/ai_response.tsx`:
+  * Wrap with `React.memo` and change progressive reveal from per-character (`streamingSpeed={22}`)
+    to word/chunk reveal to cut `react-markdown` AST re-parses significantly (while keeping
+    `usePrefersReducedMotion()` immediate full-text fallback).
+  * Parse code-fence language (`language-xxx`), add code block header bar with language label
+    and one-click **Copy code** button.
+  * Add full-response **Copy** action button.
+  * Validate Markdown link `href` schemes (disallow unsafe `javascript:` URLs; safe `rel="noopener noreferrer"`).
+- Upgrade `ChatMessageList.tsx` & `ChatMessageItem.tsx`:
+  * Smart auto-scroll (auto-scroll only when near bottom) + floating **"Scroll to latest"** pill
+    when scrolled upward.
+  * Refine `Retry` / `Edit prompt` card presentation if needed.
+  * Collapsible long pasted user messages (`Show more` / `Show less` clamp) for scannability.
+  * Strictly keep `data-ignore-pdf="true"` on interactive toolbars/buttons inside messages.
+
+Phase B — Checkpoint 3 (Advanced Composer & Responsive Ergonomics):
+- Polish `ChatComposer.tsx` UI surface (unified rounded-2xl composer dock, improved Normal/Smart
+  controls, refined attachment chip & send/stop states, helpful study prompt chips/templates if
+  approved, without faking unimplemented backend features or adding Phase C drag/drop image
+  persistence prematurely unless Phase C precedes it).
+- Verify mobile virtual keyboard / `h-dvh` safe-area spacing and responsive composer ergonomics.
+- Note: Exact feature boundaries between Checkpoints 2 and 3 must be confirmed against current
+  implemented files before editing.
+
+================================================================================
+SECTION 9 — BACKEND PHASE C: IMPORTANT DEFERRED WORK
+================================================================================
+
+CRITICAL REALITY CHECK:
+Phase B only fixes frontend reliability, UI architecture, validation, and ergonomics.
+Frontend fixes MUST NOT be described as resolving backend, persistence, or security gaps.
+
+Outstanding Known Backend & Auth Issues Observed in Source Code Inspection
+*(Note: Security findings below are potential vulnerabilities observed from reading source code;
+they have NOT been independently exploited or penetration-tested)*:
+
+1. Unauthenticated API Endpoints (`server/index.js`, `server/APIRoutes/userRoutes.js`,
+   `server/APIRoutes/resetSummary.js`): `/:userId/getUser`, `/:userId/getChats`,
+   `/:userId/summarize`, and `/reset-smart-summary` / `/reset-mindmaps` / `/reset-blogs`
+   accept requests without verifying a JWT or server session token.
+2. Potential IDOR / Broken Object-Level Authorization Risk: Endpoints trust `:userId` from
+   the URL route parameter directly.
+3. Inactive / Misplaced Next.js Middleware Path: Middleware currently lives at
+   `client/src/app/middleware.ts` (`Test-Path "client\src\middleware.ts"` = False). In a
+   Next.js `src/app` layout, middleware must be placed at `client/src/middleware.ts` to execute.
+4. Weak Client Cookie Check: `app/middleware.ts` and headers rely on client-set `isLogin`
+   / `localStorage.userId`, which is not a cryptographic server authorization mechanism.
+5. Title-Based Conversation Lookup (`server/index.js` line 157): `user.userChats.find((c) => c.title === title)`
+   matches threads by `title` rather than MongoDB subdocument `_id`, risking collisions on
+   identical titles.
+6. Image-Only Submissions Rejected (`server/index.js` line 82): `if (!content)` returns 400
+   even when an `image` URL is provided.
+7. Image URLs Not Persisted in MongoDB (`server/index.js` lines 152-155): `chatMessages` saved
+   to `User.userChats` pushes `{ role: "user", content }` and `{ role: "bot", content: summaryText }`
+   without `image`, despite `MessageSchema` defining an `image` field.
+8. Missing Multi-Turn Conversation Context (`server/index.js` lines 128-132): Only the single
+   current prompt (`fullPrompt`) is sent to NVIDIA Qwen rather than prior `existingChat.messages`.
+9. No Real Token Streaming (`server/index.js` line 137): Calls NVIDIA with `stream: false` and
+   `timeout: 20000`. Frontend progressive reveal is purely client-side visual typing.
+10. No Server-Side Request Cancellation: Browser `AbortController` stops the client wait, not
+    the Express/NVIDIA inference call.
+11. Client-Only File Validation: Frontend PNG/JPEG/WebP + 5MB checks do not enforce upload
+    policies server-side on Supabase bucket `"summerize"`.
+12. Orphaned Supabase Uploads: If an upload succeeds just before AI failure and the user
+    abandons retry, the uploaded file remains in Supabase Storage.
+
+Planned Phase C Checkpoints *(Separate Explicit Approval Required Before Any Edit)*:
+- **Phase C — Checkpoint 3 (Backend/DB Threading, CRUD & Multimodal Context):**
+  * Use stable MongoDB `TitleSchema._id` for thread lookup/updates instead of `title`.
+  * Add authenticated `PATCH` (rename) and `DELETE` conversation endpoints + frontend controls.
+  * Support image-only prompts and persist `image` URLs inside `MessageSchema` (+ re-enable
+    safe clipboard paste / drag-and-drop image UX in frontend if approved).
+  * Send bounded multi-turn conversation history to the AI model.
+- **Phase C — Checkpoint 4 (Real Streaming, Server Cancellation & Auth/IDOR Hardening):**
+  * Implement true SSE / AI SDK token streaming + server-side abort handling (`req.on("close")`).
+  * Enforce JWT / verified session authorization across all `/:userId/*` and `/reset-*` routes
+    to remediate IDOR/unauthorized access risks.
+  * Relocate/rewrite Next.js middleware at `client/src/middleware.ts` using verified session tokens.
+  * Add server-side upload validation / signed URLs / orphaned file cleanup strategy.
+
+================================================================================
+SECTION 10 — KNOWN WARNINGS, TECHNICAL DEBT & GIT WORKING TREE
+================================================================================
+
+1. Upstream `THREE.Clock` Deprecation Warning:
+   - Originates inside `@react-three/fiber@9.8.2` when paired with `three@0.187.0`.
+   - Deliberately left alone as a harmless upstream library warning.
+   - DO NOT patch `node_modules`, suppress console warnings, or upgrade `three`/`@react-three/fiber`
+     merely to silence this warning without explicit user approval.
+
+2. Motion Scroll-Container Warning (Resolved):
+   - Previously caused by passing `target` ref to Motion `12.36.0` `useScroll()`.
+   - Resolved cleanly using custom `useTargetScrollProgress` (`client/src/hooks/use-target-scroll-progress.ts`)
+     without per-frame React re-renders. Preserve this helper.
+
+3. Git Working Tree State (verified via `git status --short`):
+   - All recent phases (updated skills, Phases 6 / 6.1, Superphase 2.1 / 2.2 / 2.3 Checkpoint 1)
+     are currently **uncommitted modifications and untracked new modules** in the local workspace:
+     * Modified: `.agents/skills/*`, `client/package.json`, `client/package-lock.json`,
+       `client/src/app/globals.css`, `client/src/app/layout.tsx`, `MainPage/*`, `about/page.tsx`,
+       `chat/page.tsx`, `dashboard`, `todos`, `mindmap`, `blog`, `explore`, `profile`, `pricing`,
+       `producttour`, `features`, `login`, `register`, `not-found.tsx`, `app-header.tsx`,
+       `public-header.tsx`, `lib/chat.ts`, `components/ui/*`.
+     * Untracked new folders/files: `client/src/components/chat/`, `company-journey/`,
+       `feature-showcase/`, `homepage/`, `knowledge-graph/`, `spotlight-button.tsx`,
+       `theme-toggle.tsx`, `hooks/use-target-scroll-progress.ts`, `mindmap-flow.css`.
+   - Do NOT run `git commit`, `git push`, or `git reset` unless the user explicitly asks.
+
+================================================================================
+SECTION 11 — DEPENDENCY AND CHANGE MANAGEMENT
+================================================================================
+
+- Exact Versions: Always treat `client/package.json` + `client/package-lock.json` and
+  `server/package.json` + `server/package-lock.json` as the version truth.
+- No Unapproved Upgrades/Installs: Never upgrade `next`, `react`, `motion`, `three`,
+  `@react-three/fiber`, `reactflow`, or backend packages, and never add new libraries
+  (e.g., GSAP, Lenis, `@react-three/drei`, syntax highlighters) without explaining
+  justification and obtaining explicit approval first.
+- Backend Isolation: Keep frontend-only checkpoints (Phase B Checkpoints 1–3, Subphases
+  2.4–2.6) strictly inside `client/` unless backend work is explicitly approved.
+- No Unsolicited Git / Deploy Actions: Do not commit, push, merge, or deploy to Vercel
+  unless explicitly requested by the user.
+- Protect Accepted Work: Never refactor, restyle, or remove features in accepted areas
+  while working on a scoped subphase.
+
+================================================================================
+SECTION 12 — FUTURE PRODUCT ROADMAP (DO NOT START YET)
+================================================================================
+
+These planned Superphase 2 subphases MUST NOT begin until Subphase 2.3 (Advanced AI Chat)
+is completed and accepted:
+
+- **Subphase 2.4 — Premium Todo Experience (`/todos`)**
+  * Premium task management UI in Warm Academic Editorial style (Light & Dark).
+  * Improved organization, task prioritization, filtering and sorting, and meaningful
+    completion interactions.
+- **Subphase 2.5 — Dashboard Experience (`/dashboard`)**
+  * Refined analytics/summary cards, tasteful chart/data animations, improved loading states,
+    and responsive layout polish.
+- **Subphase 2.6 — Profile Experience (`/profile`, `/profile/[username]`)**
+  * Premium profile presentation, improved settings/theme controls, refined edit forms, and
+    clear interaction feedback.
+
+================================================================================
+SECTION 13 — HOW THE NEXT AI AGENT MUST WORK
+================================================================================
+
+1. Read this entire handoff document first before planning or suggesting edits.
+2. Always inspect the live repository files before modifying anything—this handoff
+   represents the verified state as of 2026-12-12, and later edits may change lines.
+3. Inspect the relevant `.agents/skills/*/SKILL.md` files before any task involving
+   animations, scroll behavior, or 3D/spatial visuals.
+4. Respect all previously accepted work (Phases 6, 6.1, Subphases 2.1 and 2.2) and do
+   not redesign them unnecessarily.
+5. Continue strictly from the exact current checkpoint: verify Subphase 2.3 Phase B
+   Checkpoint 1 in a live browser first, obtain approval, then move to Checkpoint 2.
+6. Communicate with the user in clear, simple, understandable Indian English (when the
+   user asks questions or discusses plans, keep explanations natural and easy to follow;
+   keep formal code/architecture deliverables precise).
+7. When acting as ChatGPT (architecture reviewer / strategist) preparing instructions for
+   Antigravity, produce clear, scoped, copy-paste-ready prompts with explicit restrictions
+   and verification checklists.
+8. Keep planning (Phase A) separate from implementation (Phase B / Phase C). Wait for user
+   approval between checkpoints.
+9. Always report the exact file paths modified or created after each implementation pass.
+10. Clearly distinguish static automated checks (`npx tsc --noEmit`, `npm run lint`,
+    `npm run build`) from actual manual/automated browser verification.
+11. Never claim features exist, bugs are fixed, or browser tests passed unless directly
+    observed in code and test runs.
+12. Never make backend, API, or database schema changes without explicit user approval.
+13. Strictly follow the user's Subphase -> Phase -> Checkpoint workflow sequence.
+
+================================================================================
+END OF STUDYMATE-AI MASTER PROJECT HANDOFF DOCUMENT
+================================================================================
