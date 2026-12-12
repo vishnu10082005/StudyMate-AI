@@ -101,7 +101,7 @@ Choose timing based on intent—never pick arbitrary numbers:
 
 - **In-scope scroll motion (verified in `motion@12.36.0`):**
   - Use `whileInView` with `viewport={{ once: true, amount: 0.25 }}` (or `margin`) for simple scroll reveals, and `useInView(ref, { once: true, amount, margin })` when non-Motion UI logic needs visibility state.
-  - Use `useScroll({ target, container, offset })` paired with `useTransform` (and optionally `useSpring`) for **simple, isolated scroll-linked effects** (such as a single hero illustration drifting gently on scroll). Always gate the resulting `style` `MotionValue` binding with `useReducedMotion()`.
+  - Use `useScroll({ target, container, offset })` paired with `useTransform` (and optionally `useSpring`) for **simple, isolated scroll-linked effects** (such as a single hero illustration drifting gently on scroll). Always gate the resulting `style` `MotionValue` binding with `usePrefersReducedMotion()` (`@/hooks/use-prefers-reduced-motion`).
 - **Out-of-scope scroll work:** Do not implement complex scroll storytelling, pinned sections, or advanced multi-element scroll choreography here—defer to `advanced-scroll-motion`.
 - **`MotionConfig` & `LazyMotion`:**
   - Wrap client subtrees with `<MotionConfig reducedMotion="user">` (and optional default `transition`).
@@ -112,7 +112,7 @@ Choose timing based on intent—never pick arbitrary numbers:
 
 - **Keep `"use client"` minimal:** Never mark an entire route page or layout `"use client"` solely for animation. Extract small leaf Client Components for animated UI.
 - **`motion/react` vs `motion/react-client`:**
-  - Use `"motion/react"` inside `"use client"` leaf components whenever animations need React hooks (`useState`, `useEffect`, `useReducedMotion`, `useMotionValue`, `useAnimate`), event handlers, `AnimatePresence`, `LayoutGroup`, or `MotionConfig`.
+  - Use `"motion/react"` inside `"use client"` leaf components whenever animations need React hooks (`useState`, `useEffect`, `useMotionValue`, `useAnimate`), `usePrefersReducedMotion()` (`@/hooks/use-prefers-reduced-motion`), event handlers, `AnimatePresence`, `LayoutGroup`, or `MotionConfig`.
   - Use `import * as motion from "motion/react-client"` inside React Server Components **only** for declarative `motion.*` tag primitives with serializable props (`initial`, `animate`, `whileHover`, `whileInView`, `transition`). Note: in `motion@12.36.0`, `motion/react-client` only exports HTML/SVG element components (not `motion.create`, `AnimatePresence`, or hooks) and does **not** make parent Server Components interactive.
 - **Hydration & SSR safety:** Keep initial render markup deterministic (`initial` props or CSS classes must match SSR output). Never read `window`, `document`, `innerWidth`, or `matchMedia`, and never call `Math.random()` or `Date.now()` during render (for particles or ambient effects, use module-level deterministic constants or generate values post-mount in `useEffect`). Read DOM measurements inside `useEffect`, `useInView`, or event handlers.
 
@@ -138,13 +138,15 @@ Choose timing based on intent—never pick arbitrary numbers:
 
 Use TypeScript and App Router conventions (`"use client"` only on interactive leaves; keep non-animated siblings static).
 
-### 1. Animated Hero Section (RSC-friendly with `motion/react-client`)
+### 1. Animated Banner (RSC-friendly with `motion/react-client`) vs. Primary Hero
+
+> **RSC limitation:** `motion/react-client` cannot call `usePrefersReducedMotion()`. Under `<MotionConfig reducedMotion="user">`, positional motion (`y`) is suppressed on mount, **but `opacity: 0 → 1` still animates** and live OS toggles are not observed. For primary Hero headings and above-the-fold CTAs that must be immediately visible (`opacity: 1, y: 0`) under reduced motion, prefer a thin `"use client"` leaf using `usePrefersReducedMotion()`.
 
 ```tsx
-// Server Component (no "use client" needed for declarative mount animation)
+// Server Component (suitable only for non-critical decorative/secondary entrances)
 import * as motion from "motion/react-client";
 
-export function HeroBanner() {
+export function SecondaryBanner() {
   return (
     <section className="py-16">
       <motion.div
@@ -153,7 +155,7 @@ export function HeroBanner() {
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         className="space-y-4"
       >
-        <h1 className="text-4xl font-bold tracking-tight">Study Smarter</h1>
+        <h2 className="text-3xl font-bold tracking-tight">Study Smarter</h2>
         <p className="text-muted-foreground max-w-xl">
           Static inner elements stay plain HTML for minimal overhead.
         </p>
@@ -369,19 +371,21 @@ export function DraggableNoteCard() {
 }
 ```
 
-### 8. Scroll-Triggered Section Reveal
+### 8. Scroll-Triggered Section Reveal (Reduced-Motion Safe)
 
 ```tsx
 "use client";
 import { motion } from "motion/react";
+import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion";
 
 export function RevealSection({ children }: { children: React.ReactNode }) {
+  const reduce = usePrefersReducedMotion();
   return (
     <motion.section
-      initial={{ opacity: 0, y: 20 }}
+      initial={reduce ? false : { opacity: 0, y: 20 }}
       whileInView={{ opacity: 1, y: 0 }}
       viewport={{ once: true, amount: 0.25 }}
-      transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+      transition={reduce ? { duration: 0 } : { duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
     >
       {children}
     </motion.section>
