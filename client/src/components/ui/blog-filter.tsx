@@ -38,7 +38,7 @@ export default function BlogFilter({ onClose, onApply, onReset }: BlogFilterProp
   }
 
   return (
-    <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+    <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
       <CardContent className="p-6">
         <div className="mb-4 flex items-center justify-between">
           <h3 className="text-base font-semibold text-foreground">Filter Posts</h3>

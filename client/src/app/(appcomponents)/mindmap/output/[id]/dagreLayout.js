@@ -37,14 +37,14 @@ const getLayoutedElements = (nodes, edges, direction = "TB") => {
       targetPosition: isHorizontal ? "left" : "top",
       sourcePosition: isHorizontal ? "right" : "bottom",
       style: {
-        border: "1px solid #E6E2DA",
+        border: "1px solid var(--border)",
         borderRadius: "10px",
-        background: "#FFFFFF",
-        color: "#18181B",
+        background: "var(--card)",
+        color: "var(--foreground)",
         fontSize: "13px",
         fontWeight: 500,
         padding: "10px 14px",
-        boxShadow: "0 2px 6px rgba(24, 24, 27, 0.05)",
+        boxShadow: "0 2px 6px rgba(0, 0, 0, 0.08)",
         ...(node.style || {}),
       },
       position: {

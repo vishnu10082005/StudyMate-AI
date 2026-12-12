@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { ToastProvider } from "@/components/ui/use-toast";
 import { MotionPreferencesProvider } from "@/components/providers/motion-provider";
+import { ThemeProvider } from "@/components/ui/theme-provider";
+import { ToastProvider } from "@/components/ui/use-toast";
 
 export const metadata: Metadata = {
   title: "Study Mate AI",
@@ -14,11 +15,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" cz-shortcut-listen="true">
+    <html lang="en" suppressHydrationWarning>
       <body className="font-sans antialiased">
-        <ToastProvider>
-          <MotionPreferencesProvider>{children}</MotionPreferencesProvider>
-        </ToastProvider>
+        <ThemeProvider
+          attribute="class"
+          defaultTheme="system"
+          enableSystem
+          disableTransitionOnChange
+        >
+          <ToastProvider>
+            <MotionPreferencesProvider>{children}</MotionPreferencesProvider>
+          </ToastProvider>
+        </ThemeProvider>
       </body>
     </html>
   );

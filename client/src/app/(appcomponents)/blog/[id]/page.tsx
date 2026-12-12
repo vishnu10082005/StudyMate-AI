@@ -303,7 +303,7 @@ export default function BlogPostPage() {
         <article>
           <header className="mb-8">
             <div className="mb-4 flex flex-wrap items-center gap-3">
-              <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+              <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
                 <Tag className="mr-1 h-3.5 w-3.5" aria-hidden="true" />
                 {blog.category}
               </Badge>
@@ -321,7 +321,7 @@ export default function BlogPostPage() {
               <div>
                 <Link
                   href={`/profile/${blog.authorName}`}
-                  className="font-semibold text-foreground hover:text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  className="font-semibold text-foreground hover:text-brand-indigo-text hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                 >
                   {blog.authorName}
                 </Link>
@@ -354,7 +354,7 @@ export default function BlogPostPage() {
               variant="ghost"
               aria-label={liked ? "Unlike post" : "Like post"}
               aria-pressed={liked}
-              className={liked ? "text-destructive hover:text-destructive" : "text-muted-foreground"}
+              className={liked ? "text-destructive-text hover:text-destructive-text" : "text-muted-foreground"}
               onClick={handleLikeToggle}
             >
               <Heart className={`mr-1.5 h-5 w-5 ${liked ? "fill-current" : ""}`} />
@@ -376,7 +376,7 @@ export default function BlogPostPage() {
               size="icon"
               aria-label={bookmarked ? "Remove bookmark" : "Bookmark post"}
               aria-pressed={bookmarked}
-              className={bookmarked ? "text-primary" : "text-muted-foreground"}
+              className={bookmarked ? "text-brand-indigo-text" : "text-muted-foreground"}
               onClick={() => setBookmarked((prev) => !prev)}
             >
               <Bookmark className={`h-5 w-5 ${bookmarked ? "fill-current" : ""}`} />
@@ -385,7 +385,7 @@ export default function BlogPostPage() {
         </div>
 
         {/* Author Card */}
-        <Card className="mt-10 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+        <Card className="mt-10 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
           <CardContent className="flex flex-col items-start gap-4 p-6 sm:flex-row sm:items-center">
             <UserAvatar user={author || { name: blog.authorName }} size="lg" />
             <div className="min-w-0 flex-1">
@@ -430,7 +430,7 @@ export default function BlogPostPage() {
           </h2>
 
           {currentUserId && (
-            <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+            <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
               <CardContent className="p-5">
                 <div className="flex items-start gap-3">
                   <UserAvatar user={{ avatar: user.avatar, name: user.name || user.userName || "You" }} size="sm" />
@@ -493,7 +493,7 @@ export default function BlogPostPage() {
                   return (
                     <Card
                       key={comment._id || `${comment.commenterId}-${comment.createdAt}-${index}`}
-                      className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]"
+                      className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]"
                     >
                       <CardContent className="flex items-start gap-3 p-4 sm:p-5">
                         <UserAvatar
@@ -507,7 +507,7 @@ export default function BlogPostPage() {
                           <div className="mb-1 flex flex-wrap items-baseline gap-2">
                             <Link
                               href={commenterProfileHref}
-                              className="text-sm font-semibold text-foreground hover:text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                              className="text-sm font-semibold text-foreground hover:text-brand-indigo-text hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                             >
                               {isOwnComment ? "YOU" : comment.commenterUserName || "Member"}
                             </Link>

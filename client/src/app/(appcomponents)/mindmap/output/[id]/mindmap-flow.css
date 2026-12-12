@@ -1,0 +1,72 @@
+/* Scoped ReactFlow theme integration for StudyMate-AI MindMap Output */
+
+.mindmap-flow .react-flow__node.selectable:hover {
+  border-color: var(--brand-indigo-text) !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12) !important;
+}
+
+.mindmap-flow .react-flow__node.selectable.selected,
+.mindmap-flow .react-flow__node.selectable:focus,
+.mindmap-flow .react-flow__node.selectable:focus-visible {
+  border-color: var(--brand-indigo-text) !important;
+  box-shadow: 0 0 0 2px var(--ring) !important;
+  outline: none;
+}
+
+.mindmap-flow .react-flow__handle {
+  background-color: var(--brand-indigo-text);
+  border: 1.5px solid var(--card);
+}
+
+.mindmap-flow .react-flow__edge.selected .react-flow__edge-path,
+.mindmap-flow .react-flow__edge:focus .react-flow__edge-path,
+.mindmap-flow .react-flow__edge:focus-visible .react-flow__edge-path {
+  stroke: var(--brand-indigo-text);
+  stroke-width: 2.25;
+}
+
+.mindmap-flow .react-flow__controls-button {
+  background-color: var(--card);
+  color: var(--foreground);
+  fill: currentColor;
+  border-bottom-color: var(--border);
+}
+
+.mindmap-flow .react-flow__controls-button:hover {
+  background-color: var(--secondary);
+}
+
+.mindmap-flow .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.mindmap-flow .react-flow__attribution {
+  background: var(--card);
+  color: var(--muted-foreground);
+  border-top: 1px solid var(--border);
+  border-left: 1px solid var(--border);
+  border-top-left-radius: 6px;
+  padding: 2px 6px;
+}
+
+.mindmap-flow .react-flow__attribution a {
+  color: var(--muted-foreground);
+}
+
+/* Force crisp light-paper theme tokens during PNG/PDF export regardless of active UI theme */
+.mindmap-flow[data-export-light="true"] {
+  --background: #FAF8F5;
+  --foreground: #18181B;
+  --card: #FFFFFF;
+  --secondary: #F3EFEA;
+  --muted-foreground: #6B6860;
+  --border: #E6E2DA;
+  --brand-indigo-text: #4F46E5;
+  --ring: #4F46E5;
+  background-color: #FAF8F5;
+  color: #18181B;
+}
+
+.mindmap-flow[data-export-light="true"] .react-flow__edge-path {
+  stroke: #94A3B8 !important;
+}

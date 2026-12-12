@@ -104,7 +104,7 @@ export default function FeaturesPage() {
       <section className="relative overflow-hidden border-b border-border bg-background py-16 sm:py-24">
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)]"
+          className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(79,70,229,0.06),transparent)] dark:bg-[radial-gradient(ellipse_75%_50%_at_50%_0%,rgba(129,140,248,0.12),transparent)]"
         />
 
         <div className="relative z-10 mx-auto max-w-4xl px-4 text-center sm:px-6 lg:px-8">
@@ -113,7 +113,7 @@ export default function FeaturesPage() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: reduceMotion ? 0 : 0.28, ease: [0.22, 1, 0.36, 1] }}
           >
-            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+            <Badge className="mb-4 border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
               Complete Study Workspace
             </Badge>
             <h1 className="text-4xl font-bold tracking-tight text-foreground sm:text-5xl">
@@ -152,12 +152,12 @@ export default function FeaturesPage() {
               const Icon = pillar.icon
               const tone =
                 pillar.accent === "indigo"
-                  ? "border-brand-indigo-border bg-brand-indigo-subtle text-primary"
-                  : "border-brand-teal-border bg-brand-teal-subtle text-brand-teal"
+                  ? "border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text"
+                  : "border-brand-teal-border bg-brand-teal-subtle text-brand-teal-text"
               return (
                 <Card
                   key={pillar.title}
-                  className="group border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
+                  className="group border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow,transform] duration-200 hover:border-border/80 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
                 >
                   <CardContent className="flex h-full flex-col justify-between p-6 sm:p-7">
                     <div>
@@ -170,7 +170,7 @@ export default function FeaturesPage() {
                     <div className="mt-6">
                       <Link
                         href={pillar.href}
-                        className="inline-flex items-center text-sm font-semibold text-primary hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+                        className="inline-flex items-center text-sm font-semibold text-brand-indigo-text hover:underline rounded-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-card"
                       >
                         {pillar.cta}
                         <ArrowRight className="ml-1.5 h-4 w-4 transition-transform duration-150 motion-safe:group-hover:translate-x-0.5 motion-reduce:transition-none" />
@@ -202,10 +202,10 @@ export default function FeaturesPage() {
               return (
                 <Card
                   key={item.title}
-                  className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow,transform] duration-200 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
+                  className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow,transform] duration-200 hover:shadow-[0_8px_24px_rgba(24,24,27,0.06)] dark:hover:shadow-[0_8px_24px_rgba(0,0,0,0.35)] motion-safe:hover:-translate-y-0.5 motion-reduce:transition-none"
                 >
                   <CardContent className="p-6">
-                    <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg border border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+                    <div className="mb-3.5 flex h-10 w-10 items-center justify-center rounded-lg border border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
                       <Icon className="h-5 w-5" aria-hidden="true" />
                     </div>
                     <h3 className="mb-1.5 text-base font-semibold text-foreground">{item.title}</h3>
@@ -221,7 +221,7 @@ export default function FeaturesPage() {
       {/* Bottom CTA */}
       <section className="bg-background py-16 sm:py-20">
         <div className="mx-auto max-w-4xl px-4 sm:px-6 lg:px-8">
-          <Card className="border-border bg-card p-8 text-center shadow-[0_8px_30px_rgba(24,24,27,0.05)] sm:p-12">
+          <Card className="border-border bg-card p-8 text-center shadow-[0_8px_30px_rgba(24,24,27,0.05)] dark:shadow-[0_8px_30px_rgba(0,0,0,0.32)] sm:p-12">
             <h2 className="text-2xl font-bold tracking-tight text-foreground sm:text-3xl">
               Ready to Organize Your Next Study Session?
             </h2>

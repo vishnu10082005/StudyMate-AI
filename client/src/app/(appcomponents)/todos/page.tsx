@@ -28,7 +28,7 @@ interface TodoType {
 }
 
 const PRIORITY_BADGE_STYLES: Record<string, string> = {
-  high: "border-destructive-border bg-destructive-subtle text-destructive",
+  high: "border-destructive-border bg-destructive-subtle text-destructive-text",
   medium: "border-warning-border bg-warning-subtle text-warning",
   low: "border-success-border bg-success-subtle text-success",
 }
@@ -36,7 +36,7 @@ const PRIORITY_BADGE_STYLES: Record<string, string> = {
 const PRIORITY_BUTTON_STYLES: Record<"low" | "medium" | "high", string> = {
   low: "border-success-border bg-success-subtle text-success hover:bg-success-subtle/90",
   medium: "border-warning-border bg-warning-subtle text-warning hover:bg-warning-subtle/90",
-  high: "border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-subtle/90",
+  high: "border-destructive-border bg-destructive-subtle text-destructive-text hover:bg-destructive-subtle/90",
 }
 
 export default function TodoPage() {
@@ -259,7 +259,7 @@ export default function TodoPage() {
         </div>
 
         {/* Add Todo Card */}
-        <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+        <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
           <CardContent className="p-5 sm:p-6">
             <form onSubmit={handleCreateTodo} className="space-y-4">
               <div className="space-y-1.5">
@@ -323,7 +323,7 @@ export default function TodoPage() {
         </Card>
 
         {/* Todo List Card */}
-        <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+        <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
           <CardContent className="p-5 sm:p-6">
             <div className="mb-5">
               <Tabs defaultValue="all" value={activeTab} onValueChange={setActiveTab} className="w-full">
@@ -340,7 +340,7 @@ export default function TodoPage() {
 
             {selectedTodos.length > 0 && (
               <div className="mb-4 flex items-center justify-between gap-3 rounded-xl border border-destructive-border bg-destructive-subtle/60 px-4 py-2.5">
-                <span className="text-sm font-medium text-destructive">{selectedTodos.length} tasks selected</span>
+                <span className="text-sm font-medium text-destructive-text">{selectedTodos.length} tasks selected</span>
                 <Button type="button" variant="destructive" size="sm" onClick={handleDeleteSelected}>
                   Delete Selected
                 </Button>
@@ -410,7 +410,7 @@ export default function TodoPage() {
                                 size="icon"
                                 aria-label={todo.completed ? `Mark "${todo.title}" active` : `Complete "${todo.title}"`}
                                 onClick={() => handleToggleTodo(todo._id)}
-                                className="h-8 w-8 text-muted-foreground hover:text-primary"
+                                className="h-8 w-8 text-muted-foreground hover:text-brand-indigo-text"
                               >
                                 {todo.completed ? (
                                   <XCircle className="h-4 w-4" />
@@ -434,7 +434,7 @@ export default function TodoPage() {
                                 size="icon"
                                 aria-label={`Delete "${todo.title}"`}
                                 onClick={() => handleDeleteTodo(todo._id)}
-                                className="h-8 w-8 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive"
+                                className="h-8 w-8 text-muted-foreground hover:bg-destructive-subtle hover:text-destructive-text"
                               >
                                 <Trash2 className="h-4 w-4" />
                               </Button>

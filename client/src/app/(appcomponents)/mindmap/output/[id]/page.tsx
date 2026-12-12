@@ -1,7 +1,8 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useMemo, useRef, useState } from "react"
 import { useRouter } from "next/navigation"
+import { useTheme } from "next-themes"
 import ReactFlow, {
   Background,
   BackgroundVariant,
@@ -11,6 +12,7 @@ import ReactFlow, {
   useNodesState,
 } from "reactflow"
 import "reactflow/dist/style.css"
+import "./mindmap-flow.css"
 import DomToImage from "dom-to-image"
 import jsPDF from "jspdf"
 import { ArrowLeft, Download, Loader2 } from "lucide-react"
@@ -20,6 +22,8 @@ import { useToast } from "@/components/ui/use-toast"
 import getLayoutedElements from "./dagreLayout"
 
 export default function MindMap() {
+  const { resolvedTheme } = useTheme()
+  const [mounted, setMounted] = useState(false)
   const [nodes, setNodes, onNodesChange] = useNodesState([])
   const [edges, setEdges, onEdgesChange] = useEdgesState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -28,6 +32,38 @@ export default function MindMap() {
   const reactFlowWrapper = useRef<HTMLDivElement>(null)
   const router = useRouter()
   const { toast } = useToast()
+
+  useEffect(() => {
+    setMounted(true)
+  }, [])
+
+  const isDark = mounted && resolvedTheme === "dark"
+
+  const defaultEdgeOptions = useMemo(
+    () => ({
+      style: { stroke: isDark ? "#64748B" : "#94A3B8", strokeWidth: 1.75 },
+    }),
+    [isDark],
+  )
+
+  const miniMapStyle = useMemo(
+    () => ({
+      backgroundColor: "var(--card)",
+      border: "1px solid var(--border)",
+      borderRadius: 8,
+    }),
+    [],
+  )
+
+  const controlsStyle = useMemo(
+    () => ({
+      backgroundColor: "var(--card)",
+      border: "1px solid var(--border)",
+      borderRadius: 8,
+      boxShadow: isDark ? "0 2px 8px rgba(0, 0, 0, 0.35)" : "0 1px 2px rgba(24, 24, 27, 0.04)",
+    }),
+    [isDark],
+  )
 
   useEffect(() => {
     const storedData = localStorage.getItem("mindMapData")
@@ -48,15 +84,25 @@ export default function MindMap() {
     setIsLoading(false)
   }, [setNodes, setEdges])
 
+  const captureLightDiagram = async (wrapper: HTMLDivElement) => {
+    wrapper.setAttribute("data-export-light", "true")
+    try {
+      return await DomToImage.toPng(wrapper, { bgcolor: "#FAF8F5" })
+    } finally {
+      wrapper.removeAttribute("data-export-light")
+    }
+  }
+
   const downloadPDF = async () => {
-    if (!reactFlowWrapper.current || isExporting) return
+    const wrapper = reactFlowWrapper.current
+    if (!wrapper || isExporting) return
     setIsExporting(true)
     try {
-      const imgData = await DomToImage.toPng(reactFlowWrapper.current)
+      const imgData = await captureLightDiagram(wrapper)
       const pdf = new jsPDF("landscape", "mm", "a4")
       const maxPdfWidth = 277
       const maxPdfHeight = 190
-      const aspect = reactFlowWrapper.current.clientHeight / Math.max(reactFlowWrapper.current.clientWidth, 1)
+      const aspect = wrapper.clientHeight / Math.max(wrapper.clientWidth, 1)
       let imgWidth = maxPdfWidth
       let imgHeight = imgWidth * aspect
       if (imgHeight > maxPdfHeight) {
@@ -78,10 +124,11 @@ export default function MindMap() {
   }
 
   const saveAsImage = async () => {
-    if (!reactFlowWrapper.current || isExporting) return
+    const wrapper = reactFlowWrapper.current
+    if (!wrapper || isExporting) return
     setIsExporting(true)
     try {
-      const imgData = await DomToImage.toPng(reactFlowWrapper.current)
+      const imgData = await captureLightDiagram(wrapper)
       const link = document.createElement("a")
       link.href = imgData
       link.download = `${title || "mindmap"}.png`
@@ -109,7 +156,7 @@ export default function MindMap() {
       <div className="flex min-h-dvh flex-col bg-background text-foreground">
         <AppHeader />
         <div className="flex flex-1 flex-col items-center justify-center p-6">
-          <Loader2 className="h-10 w-10 animate-spin text-primary motion-reduce:animate-none" aria-hidden="true" />
+          <Loader2 className="h-10 w-10 animate-spin text-brand-indigo-text motion-reduce:animate-none" aria-hidden="true" />
           <p className="mt-4 text-sm font-medium text-muted-foreground">Loading your mind map...</p>
         </div>
       </div>
@@ -166,30 +213,28 @@ export default function MindMap() {
       <main className="flex-1 p-4 sm:p-6">
         <div
           ref={reactFlowWrapper}
-          className="mx-auto h-[calc(100dvh-10.5rem)] min-h-[460px] w-full max-w-7xl overflow-hidden rounded-2xl border border-border bg-background shadow-[0_1px_2px_rgba(24,24,27,0.04)]"
+          className="mindmap-flow mx-auto h-[calc(100dvh-10.5rem)] min-h-[460px] w-full max-w-7xl overflow-hidden rounded-2xl border border-border bg-background shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]"
         >
           <ReactFlow
             nodes={nodes}
             edges={edges}
             onNodesChange={onNodesChange}
             onEdgesChange={onEdgesChange}
-            defaultEdgeOptions={{ style: { stroke: "#94A3B8", strokeWidth: 1.75 } }}
+            defaultEdgeOptions={defaultEdgeOptions}
             fitView
           >
             <MiniMap
-              nodeColor="#4F46E5"
-              maskColor="rgba(250, 248, 245, 0.78)"
-              style={{ backgroundColor: "#FFFFFF", border: "1px solid #E6E2DA", borderRadius: 8 }}
+              nodeColor={isDark ? "#818CF8" : "#4F46E5"}
+              maskColor={isDark ? "rgba(17, 17, 20, 0.78)" : "rgba(250, 248, 245, 0.78)"}
+              style={miniMapStyle}
             />
-            <Controls
-              style={{
-                backgroundColor: "#FFFFFF",
-                border: "1px solid #E6E2DA",
-                borderRadius: 8,
-                boxShadow: "0 1px 2px rgba(24,24,27,0.04)",
-              }}
+            <Controls style={controlsStyle} />
+            <Background
+              variant={BackgroundVariant.Dots}
+              color={isDark ? "#353542" : "#CFC9BE"}
+              gap={20}
+              size={1.25}
             />
-            <Background variant={BackgroundVariant.Dots} color="#CFC9BE" gap={20} size={1.25} />
           </ReactFlow>
         </div>
       </main>

@@ -151,7 +151,7 @@ export default function CreateBlogPage() {
         </div>
 
         <form onSubmit={handleSubmit}>
-          <Card className="mb-6 border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+          <Card className="mb-6 border-border bg-card shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
             <CardContent className="space-y-6 p-6">
               <div className="space-y-2">
                 <Label htmlFor="post-title">Post Title</Label>

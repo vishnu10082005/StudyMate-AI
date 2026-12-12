@@ -137,7 +137,7 @@ export default function ProfilePage() {
           <UserAvatar
             user={user || {}}
             size="xl"
-            className="border-4 border-background shadow-[0_6px_20px_rgba(24,24,27,0.08)]"
+            className="border-4 border-background shadow-[0_6px_20px_rgba(24,24,27,0.08)] dark:shadow-[0_6px_20px_rgba(0,0,0,0.35)]"
           />
 
           <div className="min-w-0 flex-1">
@@ -184,7 +184,7 @@ export default function ProfilePage() {
               type="button"
               variant="outline"
               onClick={handleLogout}
-              className="border-destructive-border bg-destructive-subtle/60 text-destructive hover:bg-destructive-subtle hover:text-destructive"
+              className="border-destructive-border bg-destructive-subtle/60 text-destructive-text hover:bg-destructive-subtle hover:text-destructive-text"
             >
               <LogOut className="mr-2 h-4 w-4" />
               Log out
@@ -193,7 +193,7 @@ export default function ProfilePage() {
         </div>
 
         {/* Workspace Quick Links */}
-        <Card className="mb-8 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+        <Card className="mb-8 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
           <CardContent className="p-5 sm:p-6">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {[
@@ -202,28 +202,28 @@ export default function ProfilePage() {
                   title: "Previous Chats",
                   subtitle: "View your AI history",
                   icon: MessageSquare,
-                  tone: "border-brand-indigo-border bg-brand-indigo-subtle text-primary",
+                  tone: "border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text",
                 },
                 {
                   href: "/mindmap",
                   title: "Mind Maps",
                   subtitle: "Open visual study maps",
                   icon: Map,
-                  tone: "border-brand-teal-border bg-brand-teal-subtle text-brand-teal",
+                  tone: "border-brand-teal-border bg-brand-teal-subtle text-brand-teal-text",
                 },
                 {
                   href: "/todos",
                   title: "Todo Lists",
                   subtitle: "Manage study tasks",
                   icon: CheckSquare,
-                  tone: "border-brand-teal-border bg-brand-teal-subtle text-brand-teal",
+                  tone: "border-brand-teal-border bg-brand-teal-subtle text-brand-teal-text",
                 },
                 {
                   href: "/blog",
                   title: "My Blogs",
                   subtitle: "Manage published articles",
                   icon: FileText,
-                  tone: "border-brand-indigo-border bg-brand-indigo-subtle text-primary",
+                  tone: "border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text",
                 },
               ].map((shortcut) => {
                 const Icon = shortcut.icon
@@ -298,7 +298,7 @@ export default function ProfilePage() {
                         href={`/blog/${postId}`}
                         className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                       >
-                        <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-reduce:transition-none">
+                        <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-reduce:transition-none">
                           <CardContent className="p-4 sm:p-5">
                             <div className="flex flex-col gap-4 sm:flex-row">
                               <div className="relative h-32 w-full shrink-0 overflow-hidden rounded-lg border border-border bg-secondary/45 sm:h-24 sm:w-28">
@@ -306,18 +306,18 @@ export default function ProfilePage() {
                                   <Image src={blog.image} alt={blog.title} fill unoptimized className="object-cover" />
                                 ) : (
                                   <div className="flex h-full w-full items-center justify-center bg-brand-indigo-subtle/60">
-                                    <FileText className="h-6 w-6 text-primary/50" aria-hidden="true" />
+                                    <FileText className="h-6 w-6 text-brand-indigo-text/60" aria-hidden="true" />
                                   </div>
                                 )}
                               </div>
                               <div className="min-w-0 flex-1">
                                 <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                                  <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                                  <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text text-xs">
                                     {blog.category}
                                   </Badge>
                                   <span className="text-xs text-muted-foreground">{blog.dateOfPost}</span>
                                 </div>
-                                <h2 className="mb-1 truncate text-lg font-semibold text-foreground transition-colors group-hover:text-primary motion-reduce:transition-none">
+                                <h2 className="mb-1 truncate text-lg font-semibold text-foreground transition-colors group-hover:text-brand-indigo-text motion-reduce:transition-none">
                                   {blog.title}
                                 </h2>
                                 <p className="line-clamp-2 text-sm text-muted-foreground">{blog.content}</p>

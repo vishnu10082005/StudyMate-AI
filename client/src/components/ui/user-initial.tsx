@@ -27,7 +27,7 @@ export default function UserInitial({ name, size = "md", className = "" }: UserI
       role="img"
       aria-label={safeName}
       className={cn(
-        "inline-flex shrink-0 items-center justify-center rounded-full border border-brand-indigo-border bg-brand-indigo-subtle font-semibold text-primary",
+        "inline-flex shrink-0 items-center justify-center rounded-full border border-brand-indigo-border bg-brand-indigo-subtle font-semibold text-brand-indigo-text",
         sizeClasses[size],
         className,
       )}

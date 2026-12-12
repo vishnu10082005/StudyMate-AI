@@ -223,7 +223,7 @@ function ExploreContent() {
             {selectedCategories.map((category) => (
               <Badge
                 key={category}
-                className="flex items-center gap-1 border-brand-indigo-border bg-brand-indigo-subtle text-primary"
+                className="flex items-center gap-1 border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text"
               >
                 <span>{category}</span>
                 <button
@@ -256,11 +256,11 @@ function ExploreContent() {
         )}
 
         {showFilters && (
-          <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)]">
+          <Card className="mb-6 border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)]">
             <CardContent className="p-6">
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="flex items-center text-base font-semibold text-foreground">
-                  <SlidersHorizontal className="mr-2 h-4 w-4 text-primary" aria-hidden="true" />
+                  <SlidersHorizontal className="mr-2 h-4 w-4 text-brand-indigo-text" aria-hidden="true" />
                   Filter Posts
                 </h2>
                 <Button
@@ -497,7 +497,7 @@ function ExploreContent() {
                   href={`/blog/${post._id}`}
                   className="group block rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                 >
-                  <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] transition-[border-color,box-shadow] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-reduce:transition-none">
+                  <Card className="border-border bg-card py-0 shadow-[0_1px_2px_rgba(24,24,27,0.04)] dark:shadow-[0_1px_2px_rgba(0,0,0,0.28)] transition-[border-color,box-shadow] duration-150 group-hover:border-primary/35 group-hover:shadow-sm motion-reduce:transition-none">
                     <CardContent className="p-4 sm:p-5">
                       <div className="flex flex-col gap-4 sm:flex-row">
                         <div className="relative h-36 w-full shrink-0 overflow-hidden rounded-lg border border-border bg-secondary/45 sm:h-24 sm:w-32">
@@ -505,19 +505,19 @@ function ExploreContent() {
                             <Image src={post.image} alt={post.title} fill unoptimized className="object-cover" />
                           ) : (
                             <div className="flex h-full w-full items-center justify-center bg-brand-indigo-subtle/60">
-                              <FileText className="h-6 w-6 text-primary/50" aria-hidden="true" />
+                              <FileText className="h-6 w-6 text-brand-indigo-text/60" aria-hidden="true" />
                             </div>
                           )}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="mb-1.5 flex flex-wrap items-center gap-2">
-                            <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary text-xs">
+                            <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text text-xs">
                               {post.category}
                             </Badge>
                             <span className="text-xs text-muted-foreground">{post.dateOfPost}</span>
                             {post.readTime && <span className="text-xs text-muted-foreground">{post.readTime}</span>}
                           </div>
-                          <h2 className="mb-1 truncate text-lg font-semibold text-foreground transition-colors group-hover:text-primary motion-reduce:transition-none">
+                          <h2 className="mb-1 truncate text-lg font-semibold text-foreground transition-colors group-hover:text-brand-indigo-text motion-reduce:transition-none">
                             {post.title}
                           </h2>
                           <p className="line-clamp-2 text-sm text-muted-foreground">{post.content}</p>

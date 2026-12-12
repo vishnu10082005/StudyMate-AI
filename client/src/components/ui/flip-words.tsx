@@ -38,7 +38,7 @@ export const FlipWords = ({
 
   if (reduceMotion) {
     return (
-      <span className={cn("relative inline-block font-bold text-primary", className)}>
+      <span className={cn("relative inline-block font-bold text-brand-indigo-text", className)}>
         {words[0]}
       </span>
     );
@@ -58,7 +58,7 @@ export const FlipWords = ({
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={cn("relative inline-block font-bold text-primary", className)}
+          className={cn("relative inline-block font-bold text-brand-indigo-text", className)}
         >
           {currentWord}
         </motion.span>

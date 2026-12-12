@@ -7,6 +7,7 @@ import { AnimatePresence, motion } from "motion/react"
 import { Crown, LogOut, Menu, X } from "lucide-react"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { ThemeToggle } from "@/components/ui/theme-toggle"
 import UserAvatar from "@/components/ui/useAvatar"
 import { usePrefersReducedMotion } from "@/hooks/use-prefers-reduced-motion"
 import { cn } from "@/lib/utils"
@@ -76,7 +77,7 @@ export function AppHeader({ userName, userAvatar, isPro, onLogout }: AppHeaderPr
                   className={cn(
                     "rounded-lg px-3 py-1.5 text-sm font-medium transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
                     isActive
-                      ? "bg-brand-indigo-subtle text-primary font-semibold"
+                      ? "bg-brand-indigo-subtle text-brand-indigo-text font-semibold"
                       : "text-muted-foreground hover:bg-secondary/80 hover:text-foreground",
                   )}
                 >
@@ -87,9 +88,10 @@ export function AppHeader({ userName, userAvatar, isPro, onLogout }: AppHeaderPr
           </nav>
         </div>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-2.5 lg:flex">
+          <ThemeToggle variant="dropdown" />
           {isPro && (
-            <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-primary">
+            <Badge className="border-brand-indigo-border bg-brand-indigo-subtle text-brand-indigo-text">
               <Crown className="mr-1 h-3 w-3" /> PRO
             </Badge>
           )}
@@ -109,7 +111,7 @@ export function AppHeader({ userName, userAvatar, isPro, onLogout }: AppHeaderPr
                 size="icon"
                 onClick={handleLogout}
                 aria-label="Log out"
-                className="text-muted-foreground hover:bg-destructive-subtle hover:text-destructive"
+                className="text-muted-foreground hover:bg-destructive-subtle hover:text-destructive-text"
               >
                 <LogOut className="h-4 w-4" />
               </Button>
@@ -159,7 +161,7 @@ export function AppHeader({ userName, userAvatar, isPro, onLogout }: AppHeaderPr
                     className={cn(
                       "rounded-lg px-3 py-2.5 transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset",
                       isActive
-                        ? "bg-brand-indigo-subtle text-primary font-semibold"
+                        ? "bg-brand-indigo-subtle text-brand-indigo-text font-semibold"
                         : "text-muted-foreground hover:bg-secondary hover:text-foreground",
                     )}
                   >
@@ -167,6 +169,12 @@ export function AppHeader({ userName, userAvatar, isPro, onLogout }: AppHeaderPr
                   </Link>
                 )
               })}
+              <div className="space-y-2 border-t border-border pt-3">
+                <p className="px-1 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                  Appearance
+                </p>
+                <ThemeToggle variant="segmented" />
+              </div>
               {hasMounted && (
                 <div className="flex flex-col gap-2 border-t border-border pt-3">
                   {storedAuth ? (
@@ -182,7 +190,7 @@ export function AppHeader({ userName, userAvatar, isPro, onLogout }: AppHeaderPr
                       <Button
                         type="button"
                         variant="outline"
-                        className="w-full border-destructive-border bg-destructive-subtle text-destructive hover:bg-destructive-subtle/80 hover:text-destructive"
+                        className="w-full border-destructive-border bg-destructive-subtle text-destructive-text hover:bg-destructive-subtle/80 hover:text-destructive-text"
                         onClick={handleLogout}
                       >
                         <LogOut className="mr-2 h-4 w-4" />

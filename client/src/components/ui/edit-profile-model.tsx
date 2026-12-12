@@ -308,7 +308,7 @@ export default function EditProfileModal({ isOpen, onClose, userData, onProfileU
                         setAvatarPreview(null)
                         setAvatar("")
                       }}
-                      className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-foreground/80 text-background shadow-xs transition-colors hover:bg-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-0.5 top-0.5 flex h-5 w-5 items-center justify-center rounded-full bg-foreground/80 text-background shadow-xs transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -351,7 +351,7 @@ export default function EditProfileModal({ isOpen, onClose, userData, onProfileU
                         setCoverPreview(null)
                         setCoverImage("")
                       }}
-                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground/80 text-background shadow-xs transition-colors hover:bg-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                      className="absolute right-1 top-1 flex h-5 w-5 items-center justify-center rounded-full bg-foreground/80 text-background shadow-xs transition-colors hover:bg-destructive hover:text-destructive-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <X className="h-3 w-3" />
                     </button>
